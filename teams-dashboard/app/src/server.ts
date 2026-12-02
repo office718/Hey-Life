@@ -20,6 +20,7 @@ import { realtime } from "./realtime.ts";
 import { push } from "./notify.ts";
 import { ai } from "./ai.ts";
 import { startJobs } from "./jobs.ts";
+import { aiStatus, checkAnthropicKey, loadSettings, looksLikeAnthropicKey, removeAiKey, saveAiKey } from "./settings.ts";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const require = createRequire(import.meta.url);
@@ -158,11 +159,25 @@ app.delete("/api/admin/users/:id", adminOnly, async c => {
   return c.json({ ok: true });
 });
 
+// ---- AI key (admins only). The key itself never leaves the server. ----
+app.get("/api/admin/ai", adminOnly, c => c.json(aiStatus()));
+app.put("/api/admin/ai", adminOnly, async c => {
+  const b = await c.req.json().catch(() => ({}));
+  const key = String(b.key || "").trim();
+  if (!looksLikeAnthropicKey(key)) return c.json({ code: "invalid_argument" }, 400);
+  const ok = await checkAnthropicKey(key);
+  if (ok === false) return c.json({ code: "key_rejected" }, 400);
+  await saveAiKey(key, c.get("user").id);
+  return c.json({ ...aiStatus(), checked: ok === true });
+});
+app.delete("/api/admin/ai", adminOnly, async c => { await removeAiKey(); return c.json(aiStatus()); });
+
 app.get("/", requireUser, c => {
   if (!cfg.production) DASHBOARD = loadDashboard(); // pick up a rebuilt dashboard without restart
   return c.html(dashboardFor(c.get("user")), 200, { "cache-control": "no-store" });
 });
 
 await migrate();
+await loadSettings();
 startJobs();
 serve({ fetch: app.fetch, port: cfg.port }, i => console.log(`Hey Church team app on ${cfg.appUrl} (port ${i.port})`));
