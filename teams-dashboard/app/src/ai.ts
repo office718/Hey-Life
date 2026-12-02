@@ -2,6 +2,7 @@
 import { Hono } from "hono";
 import { cfg } from "./config.ts";
 import type { Env } from "./auth.ts";
+import { aiKey } from "./settings.ts";
 
 const used = new Map<number, number[]>();
 function overLimit(userId: number) {
@@ -20,7 +21,7 @@ export function parseJsonAnswer(text: string): unknown {
 
 export const ai = new Hono<Env>();
 ai.post("/api/ai", async c => {
-  if (!cfg.anthropicKey) return c.json({ code: "sampling_disabled" }, 503);
+  if (!aiKey()) return c.json({ code: "sampling_disabled" }, 503);
   const user = c.get("user");
   if (overLimit(user.id)) return c.json({ code: "rate_limited" }, 429);
   const b = await c.req.json().catch(() => ({}));
@@ -30,7 +31,7 @@ ai.post("/api/ai", async c => {
   try {
     r = await fetch("https://api.anthropic.com/v1/messages", {
       method: "POST",
-      headers: { "x-api-key": cfg.anthropicKey, "anthropic-version": "2023-06-01", "content-type": "application/json" },
+      headers: { "x-api-key": aiKey(), "anthropic-version": "2023-06-01", "content-type": "application/json" },
       body: JSON.stringify({ model: cfg.anthropicModel, max_tokens: wantJson ? 8000 : 3000, messages: [{ role: "user", content: prompt }] }),
       signal: AbortSignal.timeout(120_000),
     });

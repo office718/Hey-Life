@@ -1171,5 +1171,21 @@
 "Discard": "Verwerfen",
 "Remove this task": "Diese Aufgabe entfernen",
 "The microphone is blocked. Allow the microphone for this site in your browser settings, then try again.": "Das Mikrofon ist blockiert. Erlaube das Mikrofon für diese Seite in den Browser-Einstellungen und versuch es noch einmal.",
-"Speech could not be recognised. Please try again or type the task.": "Die Sprache wurde nicht erkannt. Versuch es noch einmal oder tippe die Aufgabe."
+"Speech could not be recognised. Please try again or type the task.": "Die Sprache wurde nicht erkannt. Versuch es noch einmal oder tippe die Aufgabe.",
+"AI key": "KI-Schlüssel",
+"Tasks by voice, meeting to-dos and drafts use the church's own Anthropic API key. Create one at console.anthropic.com under API Keys and paste it here. It is kept on our server only and is never shown again.": "Aufgaben per Sprache, Meeting-To-dos und Entwürfe nutzen den eigenen Anthropic-API-Schlüssel der Gemeinde. Erstelle ihn auf console.anthropic.com unter „API Keys“ und füge ihn hier ein. Er wird nur auf unserem Server gespeichert und nie wieder angezeigt.",
+"AI is switched on": "KI ist eingeschaltet",
+"No key yet: AI is switched off": "Noch kein Schlüssel: KI ist ausgeschaltet",
+", set on the server": ", auf dem Server hinterlegt",
+"Replace key": "Schlüssel ersetzen",
+"Save key": "Schlüssel speichern",
+"Remove for good: AI switches off": "Endgültig entfernen: KI wird ausgeschaltet",
+"Remove key": "Schlüssel entfernen",
+"Paste the key first.": "Füge zuerst den Schlüssel ein.",
+"Checking the key with Anthropic…": "Schlüssel wird bei Anthropic geprüft …",
+"Saved and checked. AI is switched on.": "Gespeichert und geprüft. KI ist eingeschaltet.",
+"Saved. Anthropic could not be reached to check it; try an AI feature to be sure.": "Gespeichert. Anthropic war zum Prüfen nicht erreichbar; probier zur Sicherheit eine KI-Funktion aus.",
+"Anthropic did not accept this key. Copy it again from console.anthropic.com.": "Anthropic hat diesen Schlüssel nicht angenommen. Kopiere ihn noch einmal von console.anthropic.com.",
+"This does not look like an Anthropic API key. It starts with sk-ant-.": "Das sieht nicht nach einem Anthropic-API-Schlüssel aus. Er beginnt mit sk-ant-.",
+"Key removed. AI is switched off.": "Schlüssel entfernt. KI ist ausgeschaltet."
 }
