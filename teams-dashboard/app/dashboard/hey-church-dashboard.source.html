@@ -91,6 +91,14 @@ body.mob .wk-nav{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 1
 body.mob .wk-title{font-size:1.9rem}
 body.mob .facts{grid-template-columns:1fr;gap:0}body.mob .facts dt{font-size:.8rem;font-weight:700;margin-top:10px}body.mob .facts dd{font-weight:500}
 body.mob .cols{display:block}
+.cal ul{list-style:none;padding:0;margin:0 0 10px}.cal li{display:flex;flex-wrap:wrap;gap:2px 10px;padding:7px 0;border-bottom:1px solid var(--line)}.cal li:last-child{border-bottom:0}
+.cal .cal-d{font-weight:700;min-width:7.5em}.cal .cal-t{font-weight:600}.cal li .note{margin:0;width:100%}.cal .cal-away li .note{width:auto}
+.cal .cal-p{margin:0 0 10px}.cal .cal-n{margin:4px 0 0;padding:8px 10px;background:var(--wash);border-radius:8px}
+.ol-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;align-items:start}
+.ol{border-top:5px solid var(--line)}.ol-0{border-top-color:var(--ink)}.ol-1{border-top-color:var(--signal)}.ol-2{border-top-color:var(--late)}
+.ol-h{margin:0;font:800 1.15rem/1.2 var(--display)}.ol-q{margin:2px 0 10px;color:var(--muted);font-weight:600}
+.ol-t{font:700 1.2rem/1.3 var(--display);margin:4px 0 6px}.ol-x{margin:0 0 6px;padding:6px 8px;background:var(--wash);border-radius:8px}
+@media (max-width:900px){.ol-grid{grid-template-columns:1fr}}
 .btn.mic{display:inline-flex;align-items:center;gap:6px;padding-left:12px;padding-right:12px}.btn.mic svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}
 .btn.mic.rec{background:var(--late);border-color:var(--late);color:#fff;animation:micp 1.4s ease-in-out infinite}
 @keyframes micp{50%{box-shadow:0 0 0 6px color-mix(in srgb,var(--late) 25%,transparent)}}@media (prefers-reduced-motion:reduce){.btn.mic.rec{animation:none}}
@@ -689,6 +697,33 @@ function pointsPanel(w){
       <textarea class="ai-out" id="ai-notes" readonly aria-label="Notes sheet" hidden>${esc(pointsText(w, true))}</textarea><textarea class="ai-out" id="ai-points" readonly aria-label="Teaching points" hidden>${esc(pointsText(w, false))}</textarea>`
     : `<p class="empty">No teaching points for this Sunday yet.</p><div class="btns w"><button class="btn" data-a="pointsEdit">Add teaching points</button></div>`}</div>`;
 }
+// ---------- year calendar in the week plan: what happens, who is there, and a three-week outlook ----------
+const ddmm = s => isDate(s) ? `${s.slice(8,10)}.${s.slice(5,7)}.` : "";
+function calBlock(w, compact){
+  const c = w && w.cal; if (!c) return "";
+  const ev = (c.events || []).map(e => `<li><span class="cal-d">${esc(shortDate(e.date))}${e.time && !/^tbd$/i.test(e.time) ? ` · ${esc(e.time)}` : ""}</span><span class="cal-t">${esc(e.title)}</span>${e.who ? `<span class="note">${esc(e.who)}</span>` : ""}${!compact && e.note ? `<span class="note">${esc(e.note)}</span>` : ""}</li>`).join("");
+  const away = (c.away || []).map(a => `<li><span class="cal-t">${esc(a.who)}${a.until ? ` · ${_s("until")} ${esc(ddmm(a.until))}` : ""}${a.draft ? ` (${_s("draft")})` : ""}</span>${a.sub ? `<span class="note">${_s("Stand-in")}: ${esc(a.sub)}</span>` : ""}</li>`).join("");
+  return `<div class="cal">
+    ${ev ? `<p class="mlbl">${_s("Dates this week (Mon to Sun)")}</p><ul>${ev}</ul>` : compact ? "" : `<p class="mlbl">${_s("Dates this week (Mon to Sun)")}</p><p class="note" style="margin:0 0 8px">${_s("Nothing else planned.")}</p>`}
+    ${c.onsite ? `<p class="mlbl">${_s("Leading on site on Sunday")}</p><p class="cal-p">${esc(c.onsite)}</p>` : ""}
+    ${away ? `<p class="mlbl">${_s("Away")}</p><ul class="cal-away">${away}</ul>` : ""}
+    ${c.holidays ? `<p class="mlbl">${_s("School holidays and public holidays")}</p><p class="cal-p">${esc(c.holidays)}</p>` : ""}
+    ${c.note ? `<p class="note cal-n">${esc(c.note)}</p>` : ""}</div>`;
+}
+function weekAt(d){ const ws = [...S.weeks].sort((a,b) => a.id.localeCompare(b.id)); return ws.find(x => x.id >= d) || null; }
+function outlookView(base){
+  const cards = [[0, "This week", "Is everything ready?"], [28, "In 4 weeks", "What do we prepare now?"], [63, "In 9 weeks", "Who leads it? Has it started?"]].map(([n, h, q], k) => {
+    const w = weekAt(addDays(base.id, n));
+    if (!w) return `<div class="panel ol ol-${k}"><p class="ol-h">${_s(h)}</p><p class="empty">${_s("Not planned yet.")}</p></div>`;
+    const ex = (w.extras || []).map(e => `<p class="ol-x">${esc(shortDate(e.date))}: <strong>${esc(e.title)}</strong>${e.series && e.series !== e.title ? ` · ${esc(e.series)}` : ""}</p>`).join("");
+    return `<div class="panel ol ol-${k}"><p class="ol-h">${_s(h)}</p><p class="ol-q">${_s(q)}</p>
+      <p class="note" style="margin:0">${parse(w.id).getDay() ? esc(longDate(w.id)) : `${_s("Sunday")} ${esc(longDate(w.id).replace(/^\S+ /, ""))}`}${w.series ? " · " + esc(w.series) : ""}</p>
+      <p class="ol-t">${esc(w.title || "")}</p>${w.preacher ? `<p class="cal-p" style="margin:0 0 8px">${_s("Preacher")}: <strong>${esc(w.preacher)}</strong></p>` : ""}${ex}
+      ${calBlock(w, true)}
+      <div class="btns" style="margin:10px 0 0"><button class="btn link" data-a="outlookOpen" data-id="${w.id}">${_s("Open this week")}</button></div></div>`;
+  }).join("");
+  return `<p class="note" style="margin:0 0 12px">${_s("For the Monday Lead Team: three weeks at a glance. Everything big shows up twice: 9 weeks ahead to name a lead and start, 4 weeks ahead to prepare.")}</p><div class="ol-grid">${cards}</div>`;
+}
 function weekView(){
   const w = currentWeek();
   if (!w) return `<h2>Week plan</h2><p class="empty">No preaching plan is loaded yet.</p>`;
@@ -696,22 +731,24 @@ function weekView(){
   const L = S.lang, q = Q[w.dim], a = S.ai.week, T30 = addDays(T, -30);
   const outside = !weekOf(nowSun) && (nowSun < ws[0].id || nowSun > ws[ws.length-1].id) ? `<p class="note" style="margin:0 0 16px">The plan runs from ${esc(shortDate(ws[0].id))} ${ws[0].id.slice(0,4)}. Today is outside it, so you are looking ahead.</p>` : "";
   const extras = (w.extras || []).map(e => `<div class="panel"><p class="note" style="margin:0">${esc(shortDate(e.date))}${e.series ? ", " + esc(e.series) : ""}</p><h3>${esc(e.title)}</h3>
-    ${e.subtitle ? `<p style="margin:4px 0 0">${esc(e.subtitle)}</p>` : ""}<dl class="facts">${e.text ? `<dt>Bible text</dt><dd>${esc(e.text)}</dd>` : ""}<dt>Memory verse</dt><dd>${esc(e.verse)}</dd>${e.core ? `<dt>Core message</dt><dd>${esc(e.core)}</dd>` : ""}</dl></div>`).join("");
+    ${e.subtitle ? `<p style="margin:4px 0 0">${esc(e.subtitle)}</p>` : ""}<dl class="facts">${e.text ? `<dt>Bible text</dt><dd>${esc(e.text)}</dd>` : ""}${e.verse ? `<dt>Memory verse</dt><dd>${esc(e.verse)}</dd>` : ""}${e.core ? `<dt>Core message</dt><dd>${esc(e.core)}</dd>` : ""}</dl></div>`).join("");
   const dims = Object.entries(DIMS).map(([k,v]) => { const ts = S.tasks.filter(t => t.dim === k), o = openOf(ts, T).length, d = ts.filter(t => doneSince(t, T30)).length;
     return `<div class="dimrow"><strong>${v[1]}</strong><span>${o} open</span><span>${d} done in 30 days</span></div>`; }).join("");
   const copyBtn = (k, label) => `<button class="btn" data-a="copy" data-k="${k}">${S.copied === k ? "Copied" : label}</button>`;
   return `<h2>Week plan</h2>${outside}
   <div class="wk-nav"><button class="btn" data-a="weekGo" data-id="${i > 0 ? ws[i-1].id : ""}"${i > 0 ? "" : " disabled"}>Previous week</button>
     <button class="btn" data-a="weekGo" data-id="${i < ws.length-1 ? ws[i+1].id : ""}"${i < ws.length-1 ? "" : " disabled"}>Next week</button>
+    <button class="btn${S.open.outlook ? " primary" : ""}" data-a="expand" data-k="outlook" aria-pressed="${!!S.open.outlook}">${S.open.outlook ? "Back to the week" : "Outlook"}</button>
     ${weekOf(nowSun) && w.id !== nowSun ? `<button class="btn link" data-a="weekGo" data-id="${nowSun}">Back to this week</button>` : ""}
     <label class="me">Questions in ${sel("lang", [["0","Deutsch"],["1","English"]], String(L), "Question language")}</label></div>
-  <div class="cols"><div>
+  ${S.open.outlook ? outlookView(w) : `<div class="cols"><div>
     <div class="panel"><p class="note" style="margin:0">${parse(w.id).getDay() ? esc(longDate(w.id)) : `Sunday ${esc(longDate(w.id).replace(/^\S+ /, ""))}`}${w.series ? ", " + esc(w.series) : ""}</p>
       <p class="wk-title">${esc(w.title)}</p><p style="margin:0 0 10px;max-width:56ch">${esc(w.subtitle || "")}</p>
       ${DIMS[w.dim] ? `<span class="dim">${DIMS[w.dim][L]}</span>` : ""}
       <dl class="facts">${w.preacher ? `<dt>Preacher</dt><dd>${esc(w.preacher)}</dd>` : ""}${w.text ? `<dt>Bible text</dt><dd>${esc(w.text)}</dd>` : ""}${w.verse ? `<dt>Memory verse</dt><dd>${esc(w.verse)}</dd>` : ""}${w.core ? `<dt>Core message</dt><dd>${esc(w.core)}</dd>` : ""}
         ${w.ask ? `<dt>People ask</dt><dd>${esc(w.ask)}</dd>` : ""}${w.fast && w.fast.label ? `<dt>Fasting, Mon to Sat</dt><dd>${esc(w.fast.label)}: ${esc(w.fast.focus)}</dd>` : ""}</dl>
       ${w.idea ? `<details><summary>Creative idea for the preacher</summary><p style="margin:0">${esc(w.idea)}</p></details>` : ""}</div>
+    ${w.cal ? `<div class="panel"><h3>This week in the year calendar</h3>${calBlock(w)}</div>` : ""}
     ${pointsPanel(w)}
     ${q ? `<div class="panel"><h3>Questions for Hey Fam leaders</h3><p class="note">Leaders answer the first one themselves before they ask the group.</p>
       <ol class="qs">${q.group.map(x => `<li>${esc(x[L])}</li>`).join("")}</ol>
@@ -723,7 +760,7 @@ function weekView(){
     ${extras}
     ${(w.readings || []).length ? `<div class="panel"><h3>Bible plan this week</h3><ul class="reads">${w.readings.map(r => `<li><span class="d">${esc(shortDate(r.date))}</span><span><strong>${esc(r.ref)}</strong><small>${esc(r.head)}${r.fast ? " (fasting)" : ""}</small></span></li>`).join("")}</ul></div>` : ""}
     <div class="panel"><h3>The five dimensions in our task list</h3><p class="note">Set a dimension when you edit a task. A row with nothing in it is a dimension nobody is working on.</p>${dims}</div>
-  </div></div>`;
+  </div></div>`}`;
 }
 const MDIM = { arrive:"Arriving in the app", follow:"Follow Jesus", relate:"Deepen relationships", serve:"Serve others", share:"Share your faith", give:"Invest generously" };
 const num = v => (v === "" || v == null || isNaN(+v)) ? null : +v;
@@ -1836,6 +1873,7 @@ const ACT = {
     try { await navigator.clipboard.writeText(text); S.copied = k; setTimeout(() => { S.copied = ""; softRender(); }, 2000); }
     catch (e) { render(); const el = document.getElementById("ai-" + k); if (el) { el.hidden = false; el.focus(); el.select(); } throw {skip:true}; }
   },
+  outlookOpen({id}){ if (id) { S.week = id; S.open.outlook = false; window.scrollTo(0,0); } },
   weekGo({id}){ if (id) { S.week = id; delete S.ai.week; S.ai.points?.ctl?.abort(); delete S.ai.points; S.open.brief = false; S.open.pointsEdit = false; } },
   pointsEdit(){ for (const k of Object.keys(S.d)) if (k.startsWith("tp:")) delete S.d[k]; delete S.ai.points; S.open.pointsEdit = true; S.focus = "tp:0:t"; },
   pointsCancel(){ S.ai.points?.ctl?.abort(); delete S.ai.points; S.open.pointsEdit = false; },
@@ -2173,7 +2211,7 @@ function clearMtg(){ S.mtg = null; delete S.ai.mtg; for (const k of Object.keys(
 function setMe(id){ S.me = id; S.justDone = ""; S.open.req = false; S.open.prioEdit = false; S.grow = ""; S.open.growEdit = false; S.open.me = ""; S.open.roleEdit = false; delete S.ai.day; try { localStorage.setItem("hey.me", id); } catch (e) {} }
 async function run(name, arg){
   const prev = S.confirm; S.confirm = "";
-  if ((name !== "tab" && name !== "dismiss" && name !== "pickMe" && name !== "expand" && name !== "copy" && name !== "aiStop" && name !== "weekGo" && name !== "orgOpen" && name !== "growOpen" && name !== "mePanel" && name !== "pwSave" && name !== "logout" && name !== "profileSave" && name !== "usersLoad" && name !== "aiKeyLoad" && name !== "aiKeySave" && name !== "aiKeyRemove" && name !== "aiKeyTest" && name !== "userAdd" && name !== "userPw" && name !== "userPwOpen" && name !== "userToggle" && name !== "copyEl" && name !== "cweekGo" && name !== "aiScore") && (!S.db || !S.canWrite)) return;
+  if ((name !== "tab" && name !== "dismiss" && name !== "pickMe" && name !== "expand" && name !== "copy" && name !== "aiStop" && name !== "weekGo" && name !== "outlookOpen" && name !== "orgOpen" && name !== "growOpen" && name !== "mePanel" && name !== "pwSave" && name !== "logout" && name !== "profileSave" && name !== "usersLoad" && name !== "aiKeyLoad" && name !== "aiKeySave" && name !== "aiKeyRemove" && name !== "aiKeyTest" && name !== "userAdd" && name !== "userPw" && name !== "userPwOpen" && name !== "userToggle" && name !== "copyEl" && name !== "cweekGo" && name !== "aiScore") && (!S.db || !S.canWrite)) return;
   try { await ACT[name]({ ...arg, prev }); } catch (e) { if (!(e && e.skip)) fail(e); else return; }
   render();
 }
