@@ -1161,5 +1161,15 @@
 "Me": "Ich",
 "No growth goal yet.": "Noch kein Wachstumsziel.",
 "Why, how and support": "Warum, wie und Unterstützung",
-"Settings": "Einstellungen"
+"Settings": "Einstellungen",
+"Speak tasks": "Aufgaben sprechen",
+"Listening… say one or more tasks, with who and by when. Tap Stop when you are done.": "Ich höre zu … sag eine oder mehrere Aufgaben, mit wer und bis wann. Tippe auf Stopp, wenn du fertig bist.",
+"Sorting your tasks…": "Deine Aufgaben werden sortiert …",
+"Check the task": "Aufgabe prüfen",
+"Check the tasks": "Aufgaben prüfen",
+"Add all tasks": "Alle Aufgaben hinzufügen",
+"Discard": "Verwerfen",
+"Remove this task": "Diese Aufgabe entfernen",
+"The microphone is blocked. Allow the microphone for this site in your browser settings, then try again.": "Das Mikrofon ist blockiert. Erlaube das Mikrofon für diese Seite in den Browser-Einstellungen und versuch es noch einmal.",
+"Speech could not be recognised. Please try again or type the task.": "Die Sprache wurde nicht erkannt. Versuch es noch einmal oder tippe die Aufgabe."
 }
