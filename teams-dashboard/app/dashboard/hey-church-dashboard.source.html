@@ -798,8 +798,14 @@ function aiKeyPanel(){
     ${a == null ? `<p class="note">Loading…</p>` : `<p style="margin:0 0 10px"><strong>${a.set ? "AI is switched on" : "No key yet: AI is switched off"}</strong>${a.set ? ` <span class="note">(${esc(a.hint)}${fromServer ? ", set on the server" : ""})</span>` : ""}</p>`}
     ${a == null || fromServer ? "" : `<div class="add"><input id="ai-key" type="password" autocomplete="off" spellcheck="false" placeholder="sk-ant-…" aria-label="Anthropic API key" data-enter="@aiKeySave"><button class="btn primary" data-a="aiKeySave">${a.set ? "Replace key" : "Save key"}</button></div>`}
     ${a && a.set && a.source === "app" ? `<div class="btns" style="margin-top:6px"><button class="btn link danger" data-a="aiKeyRemove">${S.confirm === "aikey" ? "Remove for good: AI switches off" : "Remove key"}</button></div>` : ""}
+    ${a && a.set ? `<div class="btns" style="margin-top:6px"><button class="btn" data-a="aiKeyTest">Test AI now</button></div>` : ""}
     ${S.aErr ? `<p class="note err" role="alert">${esc(S.aErr)}</p>` : ""}${S.aMsg ? `<p class="note" role="status">${esc(S.aMsg)}</p>` : ""}</div>`;
 }
+const aiTestMsg = t => (t.code === "no_credit" ? "The key works, but the Anthropic account has no credit yet. Add credit at console.anthropic.com under Billing, then test again."
+  : t.code === "key_rejected" ? "Anthropic did not accept this key. Copy it again from console.anthropic.com."
+  : t.code === "model_unavailable" ? "The AI model is not available for this Anthropic account."
+  : t.code === "unreachable" ? "Anthropic could not be reached. Try again in a moment."
+  : "AI did not answer. Try again in a moment.") + (t.detail ? " (" + t.detail + ")" : "");
 async function adminApi(path, opt){
   const r = await fetch(path, { credentials: "same-origin", ...(opt || {}), headers: { "content-type": "application/json", "x-hey-client": "1" } });
   if (r.status === 401) { location.href = "/login"; throw { skip: true }; }
@@ -1610,6 +1616,9 @@ function aiFail(key, e){
   const msg = c === "cancelled" ? "" : c === "rate_limited" ? "Claude is busy or your usage limit is reached. Try again later."
     : c === "session_expired" ? "Sign in to Claude again, then try once more."
     : c === "refused" ? "Claude declined this request. Change the text and try again."
+    : c === "no_credit" ? "The church's Anthropic account has no credit. An admin can add credit at console.anthropic.com under Billing."
+    : c === "key_rejected" ? "The AI key is not valid any more. An admin can set a new one under More → AI key."
+    : c === "model_unavailable" ? "The AI model is not available for the church's Anthropic account."
     : c === "invalid_json" || c === "empty_completion" ? "Claude's answer could not be read. Try again."
     : "Claude didn't answer. Try again.";
   S.ai[key] = { busy:false, text: c === "refused" ? "" : keepText, err: msg };
@@ -1643,10 +1652,14 @@ const ACT = {
     if (el) el.value = "";
     S.aMsg = "Checking the key with Anthropic…"; render();
     try { S.aiCfg = await adminApi("/api/admin/ai", { method:"PUT", body: JSON.stringify({ key }) });
-      S.aMsg = S.aiCfg.checked ? "Saved and checked. AI is switched on." : "Saved. Anthropic could not be reached to check it; try an AI feature to be sure."; }
+      S.aMsg = S.aiCfg.checked ? "Saved and checked. AI is switched on." : "Saved. Anthropic could not be reached to check it; try an AI feature to be sure.";
+      if (S.aiCfg.test && !S.aiCfg.test.ok) { S.aMsg = "Saved."; S.aErr = aiTestMsg(S.aiCfg.test); } else if (S.aiCfg.test && S.aiCfg.test.ok) S.aMsg = "Saved and tested. AI works."; S.sample = S.sample || (window.claude && await claude.use("sample")); }
     catch (e) { if (e && e.skip) throw e; S.aMsg = "";
       S.aErr = e && e.code === "key_rejected" ? "Anthropic did not accept this key. Copy it again from console.anthropic.com." : e && e.code === "invalid_argument" ? "This does not look like an Anthropic API key. It starts with sk-ant-." : userErr(e); }
   },
+  async aiKeyTest(){ S.aErr = ""; S.aMsg = "Testing…"; render();
+    try { const t = await adminApi("/api/admin/ai/test", { method:"POST" }); S.aMsg = t.ok ? "AI works." : ""; if (!t.ok) S.aErr = aiTestMsg(t); if (t.ok) S.sample = S.sample || (window.claude && await claude.use("sample")); }
+    catch (e) { if (e && e.skip) throw e; S.aMsg = ""; S.aErr = userErr(e); } },
   async aiKeyRemove({prev}){ if (prev !== "aikey") { S.confirm = "aikey"; return; } S.aErr = ""; S.aMsg = "";
     try { S.aiCfg = await adminApi("/api/admin/ai", { method:"DELETE" }); S.aMsg = "Key removed. AI is switched off."; } catch (e) { if (e && e.skip) throw e; S.aErr = userErr(e); } },
   async userAdd(){
@@ -2160,7 +2173,7 @@ function clearMtg(){ S.mtg = null; delete S.ai.mtg; for (const k of Object.keys(
 function setMe(id){ S.me = id; S.justDone = ""; S.open.req = false; S.open.prioEdit = false; S.grow = ""; S.open.growEdit = false; S.open.me = ""; S.open.roleEdit = false; delete S.ai.day; try { localStorage.setItem("hey.me", id); } catch (e) {} }
 async function run(name, arg){
   const prev = S.confirm; S.confirm = "";
-  if ((name !== "tab" && name !== "dismiss" && name !== "pickMe" && name !== "expand" && name !== "copy" && name !== "aiStop" && name !== "weekGo" && name !== "orgOpen" && name !== "growOpen" && name !== "mePanel" && name !== "pwSave" && name !== "logout" && name !== "profileSave" && name !== "usersLoad" && name !== "aiKeyLoad" && name !== "aiKeySave" && name !== "aiKeyRemove" && name !== "userAdd" && name !== "userPw" && name !== "userPwOpen" && name !== "userToggle" && name !== "copyEl" && name !== "cweekGo" && name !== "aiScore") && (!S.db || !S.canWrite)) return;
+  if ((name !== "tab" && name !== "dismiss" && name !== "pickMe" && name !== "expand" && name !== "copy" && name !== "aiStop" && name !== "weekGo" && name !== "orgOpen" && name !== "growOpen" && name !== "mePanel" && name !== "pwSave" && name !== "logout" && name !== "profileSave" && name !== "usersLoad" && name !== "aiKeyLoad" && name !== "aiKeySave" && name !== "aiKeyRemove" && name !== "aiKeyTest" && name !== "userAdd" && name !== "userPw" && name !== "userPwOpen" && name !== "userToggle" && name !== "copyEl" && name !== "cweekGo" && name !== "aiScore") && (!S.db || !S.canWrite)) return;
   try { await ACT[name]({ ...arg, prev }); } catch (e) { if (!(e && e.skip)) fail(e); else return; }
   render();
 }

@@ -18,9 +18,9 @@ import { fillerHash, hashPassword, MIN_PASSWORD_LENGTH, verifyPassword } from ".
 import { data } from "./data.ts";
 import { realtime } from "./realtime.ts";
 import { push } from "./notify.ts";
-import { ai } from "./ai.ts";
+import { ai, testClaude } from "./ai.ts";
 import { startJobs } from "./jobs.ts";
-import { aiStatus, checkAnthropicKey, loadSettings, looksLikeAnthropicKey, removeAiKey, saveAiKey } from "./settings.ts";
+import { aiKey, aiStatus, checkAnthropicKey, loadSettings, looksLikeAnthropicKey, removeAiKey, saveAiKey } from "./settings.ts";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const require = createRequire(import.meta.url);
@@ -168,8 +168,9 @@ app.put("/api/admin/ai", adminOnly, async c => {
   const ok = await checkAnthropicKey(key);
   if (ok === false) return c.json({ code: "key_rejected" }, 400);
   await saveAiKey(key, c.get("user").id);
-  return c.json({ ...aiStatus(), checked: ok === true });
+  return c.json({ ...aiStatus(), checked: ok === true, test: await testClaude(key) });
 });
+app.post("/api/admin/ai/test", adminOnly, async c => c.json(aiKey() ? await testClaude(aiKey()) : { ok: false, code: "sampling_disabled" }));
 app.delete("/api/admin/ai", adminOnly, async c => { await removeAiKey(); return c.json(aiStatus()); });
 
 app.get("/", requireUser, c => {

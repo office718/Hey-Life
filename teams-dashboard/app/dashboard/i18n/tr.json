@@ -1187,5 +1187,17 @@
 "Saved. Anthropic could not be reached to check it; try an AI feature to be sure.": "Gespeichert. Anthropic war zum Prüfen nicht erreichbar; probier zur Sicherheit eine KI-Funktion aus.",
 "Anthropic did not accept this key. Copy it again from console.anthropic.com.": "Anthropic hat diesen Schlüssel nicht angenommen. Kopiere ihn noch einmal von console.anthropic.com.",
 "This does not look like an Anthropic API key. It starts with sk-ant-.": "Das sieht nicht nach einem Anthropic-API-Schlüssel aus. Er beginnt mit sk-ant-.",
-"Key removed. AI is switched off.": "Schlüssel entfernt. KI ist ausgeschaltet."
+"Key removed. AI is switched off.": "Schlüssel entfernt. KI ist ausgeschaltet.",
+"The church's Anthropic account has no credit. An admin can add credit at console.anthropic.com under Billing.": "Das Anthropic-Konto der Gemeinde hat kein Guthaben. Ein Admin kann auf console.anthropic.com unter „Billing“ Guthaben aufladen.",
+"The AI key is not valid any more. An admin can set a new one under More → AI key.": "Der KI-Schlüssel ist nicht mehr gültig. Ein Admin kann unter Mehr → KI-Schlüssel einen neuen hinterlegen.",
+"The AI model is not available for the church's Anthropic account.": "Das KI-Modell ist für das Anthropic-Konto der Gemeinde nicht verfügbar.",
+"Test AI now": "KI jetzt testen",
+"Saved.": "Gespeichert.",
+"Saved and tested. AI works.": "Gespeichert und getestet. Die KI funktioniert.",
+"Testing…": "Wird getestet …",
+"AI works.": "Die KI funktioniert.",
+"The key works, but the Anthropic account has no credit yet. Add credit at console.anthropic.com under Billing, then test again.": "Der Schlüssel stimmt, aber das Anthropic-Konto hat noch kein Guthaben. Lade auf console.anthropic.com unter „Billing“ Guthaben auf und teste dann noch einmal.",
+"The AI model is not available for this Anthropic account.": "Das KI-Modell ist für dieses Anthropic-Konto nicht verfügbar.",
+"Anthropic could not be reached. Try again in a moment.": "Anthropic war nicht erreichbar. Versuch es gleich noch einmal.",
+"AI did not answer. Try again in a moment.": "Die KI hat nicht geantwortet. Versuch es gleich noch einmal."
 }
