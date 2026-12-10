@@ -1156,7 +1156,7 @@ const firstSun = (y, m) => { const f = new Date(y, m, 1); return iso(new Date(y,
 function nlIssue(T){ const d = parse(T); let x = firstSun(d.getFullYear(), d.getMonth()); if (x < T) x = firstSun(d.getFullYear(), d.getMonth() + 1); return x; }
 const nlMonth = d => parse(d).toLocaleDateString("de-DE", { month:"long", year:"numeric" });
 const dimDe = k => DIMS[k] ? DIMS[k][0] : "";
-function nlApprover(me){ const b = person(me.reports); if (b && !b.unit && !b.vacant) return b; return people().find(p => (person(p.reports) || {}).unit) || null; }
+function nlApprover(me){ const ap = person(me.approver); if (ap && ap.id !== me.id) return ap; const b = person(me.reports); if (b && !b.unit && !b.vacant) return b; return people().find(p => (person(p.reports) || {}).unit) || null; }
 const NL_STEPS = [[-14, "Content deadline", "Everything for this issue has reached you, as requests or in the box below."], [-11, "Draft", "Claude drafts the three sections. Check every line and fill the [brackets]."], [-7, "Approval", "APPROVER approves the draft."], [-3, "Mailchimp", "Into the template, send a test email, schedule it for Sunday morning."], [0, "Send", "The newsletter goes out."]];
 // ---------- image library: generate from a description or upload, keep for reuse all year ----------
 const MEDIA_TAGS = ["Hey Fams", "Celebration", "Taufe", "Kids", "Youth", "Weihnachten", "Ostern", "Newsletter", "Social Media"];

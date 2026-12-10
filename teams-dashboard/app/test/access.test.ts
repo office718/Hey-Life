@@ -37,6 +37,8 @@ test("write rules for leaders", async () => {
   assert.ok(await checkWrite(g, "update", "tasks", "1", { id: "1", owner: "andinia" }, { id: "1", owner: "andinia", done: true }));
   assert.equal(await checkWrite(g, "update", "tasks", "1", { id: "1", owner: "helper" }, { id: "1", owner: "helper", done: true }), null);
   assert.ok(await checkWrite(g, "update", "people", "goddy", people.get("goddy")!, { ...people.get("goddy")!, reports: "victor" }));
+  // who approves your texts is set by staff, not by yourself
+  assert.ok(await checkWrite(g, "update", "people", "goddy", people.get("goddy")!, { ...people.get("goddy")!, approver: "goddy" }));
   assert.equal(await checkWrite(g, "update", "people", "goddy", people.get("goddy")!, { ...people.get("goddy")!, prio: ["x"] }), null);
   assert.equal(await checkWrite(g, "update", "people", "goddy", people.get("goddy")!, { ...people.get("goddy")!, name: "Goddy K" }), null);
   assert.ok(await checkWrite(g, "update", "weeks", "2026-11-01", { id: "w" }, { id: "w", title: "x" }));
