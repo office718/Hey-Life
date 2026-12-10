@@ -83,7 +83,7 @@
 "in euros": "in Euro",
 "No open tasks.": "Keine offenen Aufgaben.",
 "Add a task for ": "Aufgabe hinzufügen für ",
-"Send": "Sende",
+"Send": "Senden",
 "a request": "eine Anfrage",
 "Draft again": "Neu entwerfen",
 "Draft a friendly reminder": "Freundliche Erinnerung entwerfen",
@@ -1220,5 +1220,15 @@
 "Outlook": "Ausblick",
 "This week in the year calendar": "Diese Woche im Jahreskalender",
 "Show password": "Passwort anzeigen",
-"Hide password": "Passwort verbergen"
+"Hide password": "Passwort verbergen",
+"seen": "gesehen",
+"new": "neu",
+"Got it": "Gesehen",
+"Ask back": "Rückfrage",
+"Your question to": "Deine Frage an",
+"Your question": "Deine Frage",
+"asks about": "fragt zu",
+"Mark all as read": "Alle als gelesen markieren",
+"All caught up.": "Alles gesehen.",
+"Earlier": "Früher"
 }

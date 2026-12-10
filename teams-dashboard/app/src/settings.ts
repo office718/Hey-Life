@@ -1,8 +1,13 @@
 // Server-side secrets that an admin can set from the app. They never go back to the browser.
 import { cfg } from "./config.ts";
 import { q, one } from "./db.ts";
+import webpush from "web-push";
 
 let storedAiKey = "";
+let vapidKeys = { publicKey: "", privateKey: "" };
+
+/** Push keys: from .env if set, otherwise created once and kept in app_settings. */
+export const vapid = () => cfg.vapidPublic && cfg.vapidPrivate ? { publicKey: cfg.vapidPublic, privateKey: cfg.vapidPrivate } : vapidKeys;
 
 /** The Anthropic key in use: the .env value wins, otherwise the one an admin saved in the app. */
 export const aiKey = () => cfg.anthropicKey || storedAiKey;
@@ -10,6 +15,16 @@ export const aiKey = () => cfg.anthropicKey || storedAiKey;
 export async function loadSettings() {
   const r = await one<{ value: string }>("select value from app_settings where key = 'anthropic_key'");
   storedAiKey = r?.value || "";
+  if (!(cfg.vapidPublic && cfg.vapidPrivate)) {
+    const v = await one<{ value: string }>("select value from app_settings where key = 'vapid'");
+    if (v?.value) vapidKeys = JSON.parse(v.value);
+    else {
+      vapidKeys = webpush.generateVAPIDKeys();
+      await q("insert into app_settings (key, value) values ('vapid', $1) on conflict (key) do nothing", [JSON.stringify(vapidKeys)]);
+      const again = await one<{ value: string }>("select value from app_settings where key = 'vapid'");
+      if (again?.value) vapidKeys = JSON.parse(again.value);
+    }
+  }
 }
 
 export const looksLikeAnthropicKey = (k: string) => /^sk-ant-[A-Za-z0-9_-]{20,200}$/.test(k);

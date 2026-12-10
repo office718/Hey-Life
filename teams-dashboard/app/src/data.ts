@@ -5,7 +5,7 @@ import type { Env } from "./auth.ts";
 import { q, one } from "./db.ts";
 import { COLLECTIONS, context, filterRead, checkWrite, type Doc } from "./access.ts";
 import { changed } from "./realtime.ts";
-import { onNoteCreated } from "./notify.ts";
+import { onNoteCreated, onTaskAssigned } from "./notify.ts";
 
 export const data = new Hono<Env>();
 const known = new Set<string>(COLLECTIONS);
@@ -33,6 +33,9 @@ async function write(c: any, op: "create" | "set" | "update" | "delete", col: st
   if (op !== "delete" && tooBig(incoming)) return c.json({ code: "too_large" }, 413);
   // update = top-level merge, like the Claude version: a field you send replaces that field completely.
   const after: Doc | null = op === "delete" ? null : op === "update" ? { ...(before as Doc), ...incoming, id } : { ...incoming, id };
+  // tasks remember who handed them out, so the right person hears when it is seen or late
+  const newOwner = col === "tasks" && after && after.owner && after.owner !== (before?.owner || "") && !after.done ? String(after.owner) : "";
+  if (newOwner && after) { after.by = ctx.me || after.by || ""; after.assignedAt = Date.now(); after.seenAt = ""; after.remindedAt = ""; after.lateNotified = ""; }
   const why = await checkWrite(ctx, op, col, id, before, after);
   if (why) return c.json({ code: "forbidden", message: why }, 403);
   if (op === "delete") await q("delete from documents where collection = $1 and id = $2", [col, id]);
@@ -42,6 +45,7 @@ async function write(c: any, op: "create" | "set" | "update" | "delete", col: st
     [col, id, clean(after), user.id]);
   changed(col);
   if (col === "notes" && op === "create") onNoteCreated(clean(after)).catch(e => console.error("notify", e));
+  if (newOwner && after) onTaskAssigned({ id, title: after.title, owner: newOwner, due: after.due }, ctx.me).catch(e => console.error("assign", e));
   return c.json({ ok: true, id });
 }
 

@@ -126,7 +126,7 @@
     if (localStorage.getItem("hey.pushLater") > Date.now()) return;
     const de = !window.__HEY || window.__HEY.lang !== "en";
     const b = document.createElement("div");
-    b.setAttribute("style", "position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:50;background:#0F353A;color:#fff;border-radius:999px;padding:8px 8px 8px 16px;display:flex;gap:8px;align-items:center;font:14px Figtree,system-ui,sans-serif;box-shadow:0 6px 20px rgba(0,0,0,.25);max-width:calc(100% - 32px)");
+    b.setAttribute("style", "position:fixed;left:50%;bottom:calc(16px + (var(--bnav-h, 0px)));transform:translateX(-50%);z-index:50;background:#0F353A;color:#fff;border-radius:999px;padding:8px 8px 8px 16px;display:flex;gap:8px;align-items:center;font:14px Figtree,system-ui,sans-serif;box-shadow:0 6px 20px rgba(0,0,0,.25);max-width:calc(100% - 32px)");
     b.innerHTML = `<span>${de ? "Benachrichtigungen aktivieren?" : "Turn on notifications?"}</span>`;
     const yes = document.createElement("button"), no = document.createElement("button");
     yes.textContent = de ? "Ja" : "Yes"; no.textContent = de ? "Später" : "Later";
