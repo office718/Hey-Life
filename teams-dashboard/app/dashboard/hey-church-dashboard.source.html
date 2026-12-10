@@ -412,7 +412,7 @@ function taskRow(t, o = {}){
   if (t.repeat) m.push(`<span>${_s(REPEAT[t.repeat] || "")}</span>`);
   if (o.owner) m.push(`<span>${esc(ownerName(t.owner))}</span>`);
   if (t.seenAt && t.owner !== S.me && !dn) m.push(`<span class="seen">✓ ${_s("seen")}</span>`);
-  if (t.dim && DIMS[t.dim]) m.push(`<span>${DIMS[t.dim][1]}</span>`);
+  if (t.dim && DIMS[t.dim]) m.push(`<span>${DIMS[t.dim][UIDE ? 0 : 1]}</span>`);
   if (t.projectId && !o.noProject){ const pj = S.projects.find(x => x.id === t.projectId); if (pj) m.push(`<span>${esc(pj.name)}</span>`); }
   if (t.area && t.area !== "General" && !o.noArea) m.push(`<span>${esc(_s(t.area))}</span>`);
   if (t.meetingId && !o.noMeeting){ const mt = S.meetings.find(x => x.id === t.meetingId); if (mt) m.push(`<span>From ${esc(mt.title)}</span>`); }
@@ -523,7 +523,7 @@ function dayView(){
       ${!late.length && !now.length ? `<p class="empty">Nothing due today. Add a task below or pull one forward from this week.</p>` : ""}
       ${quickAdd("day", {placeholder:"Add a task for yourself", due:T})}
     </div>
-    ${studioPanel(me)}${newsletterPanel(me, T)}${mediaPanel(me)}${nlReviewPanel(me)}
+    ${inGerman(() => studioPanel(me) + newsletterPanel(me, T) + mediaPanel(me) + nlReviewPanel(me))}
     ${loose.length ? `<div class="panel">${section("", "From meetings, nobody assigned yet", loose)}<p class="note">Tap a task to give it an owner. Until then it shows here for everyone.</p></div>` : ""}
     ${week.length || later.length ? `<div class="panel">${section("", "This week", week)}${section("", "Later or no date", later)}</div>` : ""}
     ${done.length ? `<div class="panel quiet">${section("", "Done today", done)}</div>` : ""}
@@ -1177,6 +1177,8 @@ const mediaErr = e => e && e.code === "images_disabled" ? _s("Picture generation
   : _s("That did not work. Please try again.") + (e && e.detail ? " (" + e.detail + ")" : "");
 const mediaUrl = (id, dl) => "/api/media/" + encodeURIComponent(id) + (dl ? "?download=1" : "");
 const mediaRef = v => /^media:/.test(v || "") ? (S.media || []).find(m => m.id === v.slice(6)) || { id: v.slice(6), title: _s("Picture from the library") } : null;
+// Newsletter, social media and the picture library produce German content, so these boards are always in German.
+function inGerman(f){ const was = UIDE; UIDE = true; try { return f(); } finally { UIDE = was; } }
 function mediaPanel(me){
   if (!me.studio) return "";
   mediaLoad();
@@ -1331,7 +1333,7 @@ function newsletterPanel(me, T){
     <details${doc ? "" : ' open=""'}><summary>This month's steps</summary><ol class="qs">${steps}</ol>${hasTasks ? `<p class="note">The steps are on your list.</p>` : `<div class="btns w"><button class="btn" data-a="nlTasks">Put the steps on my list</button></div>`}</details>
     ${nlForm(doc, issue)}
     ${out && nlNew(out) ? `<details class="nl-mc"><summary>${_s("For Mailchimp: copy block by block")}</summary>${["celebrate", "step", "dates"].map((k, i) => { const t = nlBlockText(out, k); return t ? `<p class="mlbl" style="margin-top:10px">${i + 1}</p>${copyBox(bx + k, t, 6)}<div class="btns w">${copyBtn2(bx + k, _s("Copy block") + " " + (i + 1))}</div>` : ""; }).join("")}${copyBox(bx, nlText(out), 10)}<div class="btns w">${copyBtn2(bx, "Copy the newsletter")}</div></details>` : doc ? nlView(doc) : ""}
-    ${flow}${S.sample ? `<details class="nl-ai"><summary>${_s("Let Claude write a first draft")}</summary>${gen}<p class="note">${_s("Claude fills the three blocks from requests, the year calendar, the sermons and the Lead Team decisions. Read every line before it goes out.")}</p><p class="note">Claude uses ${plural(reqs, "open request", "open requests")} to you, ${plural(prj, "project", "projects")} with a date before ${esc(shortDate(addDays(issue, 70)))}, the Lead Team decisions and highlights of the last five weeks, the sermons in the coming weeks and last month's "Demnächst".</p></details>` : ""}</div>`;
+    ${flow}${S.sample ? `<details class="nl-ai"><summary>${_s("Let Claude write a first draft")}</summary>${gen}<p class="note">${_s("Claude fills the three blocks from requests, the year calendar, the sermons and the Lead Team decisions. Read every line before it goes out.")}</p><p class="note">Claude uses ${plural(reqs, "open request", "open requests")} to you, ${plural(prj, "project", "projects")} with a date before ${esc(shortDate(addDays(issue, 70)))}, the Lead Team decisions and highlights of the last five weeks, the sermons in the coming weeks and the year calendar.</p></details>` : ""}</div>`;
 }
 function nlReviewPanel(me){
   const ds = S.content.filter(x => x.kind === "newsletter" && x.status === "review" && x.approver === me.id); if (!ds.length) return "";
@@ -1785,7 +1787,7 @@ function dayMobile(){
       ${quickAdd("day", {placeholder:"Add a task for yourself", due:T})}</div>
     ${fold(_s("This week"), restWeek.length, list(restWeek, {noArea:true, noMeeting:true, noProject:true}))}
     ${fold(_s("Later or no date"), later.length, list(later, {noArea:true, noMeeting:true, noProject:true}))}
-    ${studioPanel(me)}${newsletterPanel(me, T)}${mediaPanel(me)}${nlReviewPanel(me)}
+    ${inGerman(() => studioPanel(me) + newsletterPanel(me, T) + mediaPanel(me) + nlReviewPanel(me))}
     ${fold(_s("This Sunday") + (wk ? ": " + esc(wk.title) : ""), sunOpen.length + sunDone || (wk ? 1 : 0), `${wk ? `<p class="note" style="margin:0 0 8px">${esc(longDate(sun))} · ${_s("Memory verse")}: ${esc(wk.verse)}</p>` : ""}${sunOpen.length ? list(sunOpen, {owner:true, noArea:true}) : ""}${quickAdd("sun", {placeholder:"Add a Sunday prep task", pickOwner:true, owner:S.me, due:sun})}`)}
     ${fold(_s("Done today"), done.length, list(done, {noArea:true}))}`;
 }
