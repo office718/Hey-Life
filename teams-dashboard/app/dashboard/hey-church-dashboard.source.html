@@ -91,6 +91,7 @@ body.mob .wk-nav{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 1
 body.mob .wk-title{font-size:1.9rem}
 body.mob .facts{grid-template-columns:1fr;gap:0}body.mob .facts dt{font-size:.8rem;font-weight:700;margin-top:10px}body.mob .facts dd{font-weight:500}
 body.mob .cols{display:block}
+.pw-wrap{position:relative;display:block;flex:1 1 220px}.pw-wrap>input{width:100%;padding-right:48px}.pw-eye{position:absolute;right:4px;top:50%;transform:translateY(-50%);width:40px;height:40px;margin:0;padding:0;display:grid;place-items:center;border:0;border-radius:8px;background:transparent;color:inherit;cursor:pointer}.pw-eye:focus-visible{outline:2px solid currentColor}.pw-eye svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .cal ul{list-style:none;padding:0;margin:0 0 10px}.cal li{display:flex;flex-wrap:wrap;gap:2px 10px;padding:7px 0;border-bottom:1px solid var(--line)}.cal li:last-child{border-bottom:0}
 .cal .cal-d{font-weight:700;min-width:7.5em}.cal .cal-t{font-weight:600}.cal li .note{margin:0;width:100%}.cal .cal-away li .note{width:auto}
 .cal .cal-p{margin:0 0 10px}.cal .cal-n{margin:4px 0 0;padding:8px 10px;background:var(--wash);border-radius:8px}
@@ -1610,6 +1611,20 @@ function moreView(){
     <div class="panel"><div class="who" style="margin:0;flex-wrap:wrap">${S.people.length && !window.__HEY_LOCK_ME ? `<label class="me">You are <select data-me aria-label="You are"><option value="">Choose…</option>${people().map(p => `<option value="${p.id}"${p.id === S.me ? " selected" : ""}>${esc(p.name)}</option>`).join("")}</select></label>` : ""}<select class="lang" data-d="lang" aria-label="Language"><option value="0"${S.lang === 0 ? " selected" : ""}>DE</option><option value="1"${S.lang === 1 ? " selected" : ""}>EN</option></select>${window.__HEY ? `<button class="btn" data-a="logout">Log out</button>` : ""}</div></div>`;
 }
 const TABS = [["day","My day"],["week","Week plan"],["team","Team"],["grow","Growth"],["lead","Leaders"],["groups","Hey Fams"],["proj","Projects"],["meetings","Meetings"],["score","Scorecard"]];
+// ---------- "show password": an eye button inside every password field ----------
+const EYE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>', EYEOFF = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3l18 18M10.6 5.1A10 10 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-3.2 4.1M6.6 6.6A17 17 0 0 0 2 12s3.6 7 10 7a9.7 9.7 0 0 0 5.4-1.6M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>';
+function pwEyes(root){
+  for (const inp of root.querySelectorAll('input[type="password"]:not([data-eye])')) {
+    inp.dataset.eye = "1";
+    const wrap = document.createElement("span"); wrap.className = "pw-wrap";
+    inp.parentNode.insertBefore(wrap, inp); wrap.appendChild(inp);
+    const b = document.createElement("button"); b.type = "button"; b.className = "pw-eye";
+    const set = shown => { inp.type = shown ? "text" : "password"; b.innerHTML = shown ? EYEOFF : EYE; b.setAttribute("aria-label", shown ? _s("Hide password") : _s("Show password")); b.setAttribute("aria-pressed", String(shown)); b.title = b.getAttribute("aria-label"); };
+    b.addEventListener("mousedown", e => e.preventDefault());
+    b.addEventListener("click", e => { e.preventDefault(); e.stopPropagation(); set(inp.type === "password"); inp.focus(); });
+    set(false); wrap.appendChild(b);
+  }
+}
 function render(){
   S.pending = false;
   const act = document.activeElement, fk = S.focus || (act && app.contains(act) && act.dataset ? act.dataset.d : ""), keep = !S.focus && fk;
@@ -1633,6 +1648,7 @@ function render(){
     <nav class="tabs" aria-label="Sections">${TABS.map(([k,l]) => `<button class="tab" data-a="tab" data-k="${k}"${S.tab === k ? ' aria-current="page"' : ""}>${_s(l)}</button>`).join("")}</nav></header>
     <main>${S.error ? `<div class="alert" role="alert"><span>${esc(S.error)}</span><button data-a="dismiss">Dismiss</button></div>` : ""}
     ${!S.canWrite ? `<p class="note" style="margin:0 0 20px">You can view this dashboard but not change it. Ask its owner for Contributor access.</p>` : ""}${body}${doneBar()}</main>`;
+  pwEyes(app);
   if (S.scrollTo){ const el = document.getElementById(S.scrollTo); S.scrollTo = ""; if (el && el.scrollIntoView) el.scrollIntoView({block:"start"}); }
   if (fk){ const el = app.querySelector(`[data-d="${fk}"]`); if (el){ el.focus({preventScroll: !!keep}); if (keep && s0 != null) { try { el.setSelectionRange(s0, s1); } catch (e) {} } } }
 }
