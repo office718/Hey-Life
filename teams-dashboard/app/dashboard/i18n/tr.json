@@ -1307,5 +1307,9 @@
 "Saved. OpenAI could not be reached to check it.": "Gespeichert. OpenAI war zum Prüfen nicht erreichbar.",
 "OpenAI did not accept this key.": "OpenAI hat diesen Schlüssel nicht angenommen.",
 "This does not look like an OpenAI key. It starts with sk-.": "Das sieht nicht nach einem OpenAI-Schlüssel aus. Er beginnt mit sk-.",
-"Key removed. Pictures are switched off.": "Schlüssel entfernt. Bilder sind ausgeschaltet."
+"Key removed. Pictures are switched off.": "Schlüssel entfernt. Bilder sind ausgeschaltet.",
+"Threshold rule: big steps (baptism, joining a team) end personally with “Sprich uns an”; small and medium ones (BBQ, Sisterhood) may link straight to registration.": "Schwellenregel: Große Schritte (Taufe, Team) enden persönlich mit „Sprich uns an“; kleine und mittlere (BBQ, Sisterhood) dürfen direkt zur Anmeldung verlinken.",
+"Colour accent": "Farbakzent",
+"Coral and beige (house colours)": "Coral und Beige (Hausfarben)",
+"Hey Church style (warm, real people, accents in our communication colours, no text in the picture)": "Hey-Church-Stil (warm, echte Menschen, Akzente in unseren Kommunikationsfarben, kein Text im Bild)"
 }

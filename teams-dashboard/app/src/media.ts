@@ -48,7 +48,11 @@ media.post("/api/media", async c => {
 });
 
 /** Brand frame added to every description, so pictures fit together. */
-const BRAND = "Warm, hopeful, modern photographic style for a young, diverse church in Hamburg, Germany. Natural light, real people of mixed ages and backgrounds, authentic not staged. Subtle accents of deep teal (#0F353A) and golden yellow (#F5B301). No text, no letters, no logos, no watermarks in the image.";
+// Hey Church communication palette (Kommunikationselemente, Dec 2026): Coral leads, Natural Beige is the house ground, one colour per dimension.
+const DIMCOL: Record<string, string> = { follow: "coral orange (#FF755D)", relate: "indigo blue (#133666)", serve: "pine green (#004A5B)", share: "carmine red (#E81239)", give: "violet purple (#6D3376)", kids: "indian yellow (#FF982B)" };
+const brand = (dim: string) => "Warm, hopeful, modern photographic style for a young, diverse church in Hamburg, Germany. Natural light, real people of mixed ages and backgrounds, authentic not staged. "
+  + (DIMCOL[dim] ? `Colour accent: ${DIMCOL[dim]}, with soft natural beige (#F5DEDA) tones. ` : "Colour accents: coral orange (#FF755D) and soft natural beige (#F5DEDA). ")
+  + "No text, no letters, no logos, no watermarks in the image.";
 
 media.post("/api/media/generate", async c => {
   const u = c.get("user"); if (!(await canEdit(u))) return c.json({ code: "forbidden" }, 403);
@@ -56,7 +60,7 @@ media.post("/api/media/generate", async c => {
   const b = await c.req.json().catch(() => ({}));
   const desc = clip(b.prompt, 1500); if (desc.length < 8) return c.json({ code: "invalid_argument" }, 400);
   const size = SIZES[b.format] || SIZES.square, [w, h] = size.split("x").map(Number);
-  const prompt = (b.brand === false ? "" : BRAND + "\n\n") + "Picture: " + desc;
+  const prompt = (b.brand === false ? "" : brand(String(b.dim || "")) + "\n\n") + "Picture: " + desc;
   let r: Response;
   try {
     r = await fetch("https://api.openai.com/v1/images/generations", {
