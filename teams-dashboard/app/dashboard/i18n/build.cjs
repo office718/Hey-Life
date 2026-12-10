@@ -7,7 +7,7 @@ const ast=acorn.parse(src,{ecmaVersion:'latest'});
 const PROMPT_CALLEES=/^(S\.sample\.json|S\.sample|runAI|sample\.json|sample)$/;
 const PROMPT_VARS=new Set(['prompt','ctx','rules','reqs','prj','wks','mt','soon','summary','base','pre']);
 const TEXTATTR=new Set(['placeholder','aria-label','title','alt']);
-const RUNTIME=['General','Groups','NextGen','Comms','Admin','Growth','Sunday','today','tomorrow','yesterday','task','tasks','day','days','person','people','group','groups','project','projects','until','draft','seen','new','open'];
+const RUNTIME=['General','Groups','NextGen','Comms','Admin','Growth','Sunday','today','tomorrow','yesterday','task','tasks','day','days','person','people','group','groups','project','projects','until','draft','seen','new','open','update','updates'];
 const DATA_LIT=new Set(RUNTIME);
 function cname(c){if(!c)return'';if(c.type==='Identifier')return c.name;if(c.type==='MemberExpression')return cname(c.object)+'.'+(c.property.name||'');return '';}
 function lex(s,state){const runs=[];let i=0,st=state.st,attr=state.attr,start=0;

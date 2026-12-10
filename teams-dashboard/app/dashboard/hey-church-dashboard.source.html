@@ -91,6 +91,7 @@ body.mob .wk-nav{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 1
 body.mob .wk-title{font-size:1.9rem}
 body.mob .facts{grid-template-columns:1fr;gap:0}body.mob .facts dt{font-size:.8rem;font-weight:700;margin-top:10px}body.mob .facts dd{font-weight:500}
 body.mob .cols{display:block}
+.upd{padding:8px 0;border-top:1px solid var(--line)}.upd:first-of-type{border-top:0}.upd-h{margin:0 0 4px}
 .md .row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.md label{display:block;font-weight:600;margin:0 0 10px}.md label input,.md label textarea,.md label select{width:100%;margin-top:4px}
 .md-new summary{cursor:pointer;font-weight:700;margin:8px 0 10px}.md-chips{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}.md-chips .chip{min-height:34px;padding:4px 12px}
 .md-chk{display:flex!important;gap:8px;align-items:flex-start;font-weight:500!important}.md-chk input{width:auto!important;margin-top:4px}.md-up{margin-top:10px!important;font-weight:500!important}
@@ -970,6 +971,11 @@ function agendaBlock(b, r, T){
     return f ? `<p class="note">${`Focus in ${qLabel(quarterOf(T))}`}: ${esc(LC[+f.c - 1][0])}${f.how ? " " + esc(f.how) : ""}</p><ul class="rolelist">${COMMIT[+f.c].qs.map(x => `<li>${esc(x)}</li>`).join("")}</ul><p class="note">${esc(LC[0][0])} Do I live it myself before I expect it from others?</p>` : `<p class="note">No commitment chosen for this quarter yet. Choose one together.</p>`; }
   if (b === "person-tasks"){ if (!pp) return ""; const op = openOf(S.tasks.filter(t => t.owner === pp.id && t.area !== "Growth"), T), w = lines(pp.wins)[0], pr = prioOf(pp, T);
     return `${w ? `<p class="note">Win: ${esc(w)}</p>` : ""}${pr.length ? `<p class="note">Priorities ${qLabel(quarterOf(T))}: ${pr.map(x => (x.done ? "✓ " : "") + esc(x.t)).join("; ")}</p>` : `<p class="note">No priorities set for this quarter.</p>`}<p class="note">Number two: ${esc(pp.second || "nobody named yet")}</p>${op.length ? list(op.slice(0, 8), {noMeeting:true}) : `<p class="note">No open tasks.</p>`}`; }
+  if (b === "updates"){ const T0 = today(), prev = S.meetings.filter(m => m.rhythmId === r.id && isDate(m.date) && m.date < T0).map(m => m.date).sort().pop() || addDays(T0, -7);
+    const mem = Array.isArray(r.members) && r.members.length ? r.members.map(person).filter(Boolean) : people().filter(p => !p.unit && new RegExp("\\b" + p.name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "\\b", "i").test(r.who || ""));
+    const rows = mem.map(p => { const ds = S.tasks.filter(t => t.owner === p.id && t.done && doneOn(t) > prev && t.area !== "Growth").sort((a, b) => doneOn(a).localeCompare(doneOn(b)));
+      return `<div class="upd"><p class="upd-h"><strong>${esc(p.name)}</strong> <span class="note">${ds.length ? plural(ds.length, "update", "updates") : _s("nothing ticked off")}</span></p>${ds.length ? `<ul class="rolelist">${ds.map(t => `<li>${esc(t.title)}${t.doneNote ? ` <span class="note">· ${esc(t.doneNote)}</span>` : ""} <span class="note">(${esc(shortDate(doneOn(t)))})</span></li>`).join("")}</ul>` : ""}</div>`; }).join("");
+    return mem.length ? `<p class="note">${_s("Finished since")} ${esc(shortDate(prev))}. ${_s("Each person gives a short update: what happened, and what comes next?")}</p>${rows}` : `<p class="note">${_s("Add the members to this meeting to see their updates.")}</p>`; }
   if (b === "follow-ups"){ const ids = S.meetings.filter(m => m.rhythmId === r.id && (!S.mtg || !S.mtg.pid || m.personId === S.mtg.pid) && (!S.mtg || !S.mtg.prj || m.projectId === S.mtg.prj)).map(m => m.id), open = openOf(S.tasks.filter(t => ids.includes(t.meetingId)), T);
     return open.length ? `<p class="note">Still open from earlier meetings. Tick what is done.</p>${list(open, {owner:true, noMeeting:true})}` : `<p class="note">No open follow-ups from earlier meetings.</p>`; }
   if (b === "scorecard"){ const ms = metricsSorted(), behind = ms.filter(m => { const st = mStatus(m, T); return st && st[1] !== "ok"; });
@@ -993,7 +999,7 @@ function rhythmPanel(){
       <div class="btns w" style="margin:0">${r.every === "person" || r.every === "project" ? "" : `<button class="btn signal" data-a="mtgNew" data-k="${esc(r.name)}" data-id="${r.id}">${S.confirm === "mn:" + r.id ? "Discard the open meeting and start" : "Start meeting"}</button>`}<button class="btn" data-a="expand" data-k="ra:${r.id}">${S.open["ra:" + r.id] ? "Close" : "Edit agenda"}</button><button class="btn link danger" data-a="rhythmDelete" data-id="${r.id}">${S.confirm === "rh:" + r.id ? "Remove for good" : "Remove"}</button></div>
       ${S.open["ra:" + r.id] ? `<div class="form w" style="flex-basis:100%"><label>The win of this meeting<input type="text" data-d="ra:${r.id}:goal" value="${esc(val(`ra:${r.id}:goal`, r.goal || ""))}"></label>
         <label>Agenda, one item per line: Title | Question<textarea data-d="ra:${r.id}:agenda" rows="9">${esc(val(`ra:${r.id}:agenda`, r.agenda || ""))}</textarea></label>
-        <p class="note" style="margin:0 0 10px">Add a third part to show live information under an item: | follow-ups, | scorecard, | week (lead team questions) or | week-leaders (Hey Fam leader questions). The lead team has | seen (the "I see in you" list). One-to-ones also have | rhythm, | growth, | commitment and | person-tasks. Project meetings have | project-win, | project-ops and | project-budget, and the lead team can add | projects.</p>
+        <p class="note" style="margin:0 0 10px">Add a third part to show live information under an item: | updates (what each member finished since the last meeting), | follow-ups, | scorecard, | week (lead team questions) or | week-leaders (Hey Fam leader questions). The lead team has | seen (the "I see in you" list). One-to-ones also have | rhythm, | growth, | commitment and | person-tasks. Project meetings have | project-win, | project-ops and | project-budget, and the lead team can add | projects.</p>
         <button class="btn primary" data-a="rhythmSave" data-id="${r.id}">Save agenda</button></div>` : ""}</div>`).join("") : `<p class="empty">No recurring meetings yet.</p>`}
     <details class="w"><summary>Add a recurring meeting</summary><div class="add" style="margin-top:0">
       <input type="text" data-d="nr:name" placeholder="Meeting name" aria-label="Meeting name" value="${esc(val("nr:name", ""))}">
@@ -1010,13 +1016,13 @@ function teamDoneTasks(me, T){
 }
 function teamDonePanel(me, T, td){
   if (!people().some(p => p.reports === me.id)) return "";
-  return `<div class="panel"><h3>Done by my team, last 7 days</h3>${td.length ? td.map(t => { const k = "cel-" + t.id, a = S.ai[k];
+  return `<div class="panel"><h3>${_s("Updates from my team, last 7 days")}</h3>${td.length ? td.map(t => { const k = "cel-" + t.id, a = S.ai[k];
     return `<div class="ask"><p><strong>${esc(ownerName(t.owner))}</strong> finished: ${esc(t.title)} <span class="note">(${esc(nice(doneOn(t)))})</span></p>
       <p class="${t.doneNote ? "" : "note"}">${t.doneNote ? "What happened: " + esc(t.doneNote) : "No note on what happened."}</p>
       ${t.celebrated ? `<p class="note">Celebrated ${esc(nice(t.celebrated))}.</p>` : `<div class="btns w" style="margin-top:0">
         ${S.sample ? (a?.busy ? `<button class="btn" data-a="aiStop" data-k="${k}">Stop</button>` : `<button class="btn signal" data-a="aiCelebrate" data-id="${t.id}">${a?.text ? "Draft again" : "Draft a celebration note"}</button>`) : ""}
         ${a?.text && !a.busy ? `<button class="btn" data-a="copy" data-k="${k}">${S.copied === k ? "Copied" : "Copy message"}</button>` : ""}
-        <button class="btn" data-a="celebrate" data-id="${t.id}">I celebrated this</button></div>${aiBlock(k, true)}`}</div>`; }).join("") : `<p class="empty">Nothing ticked off by your team in the last 7 days.</p>`}</div>`;
+        <button class="btn" data-a="celebrate" data-id="${t.id}">I celebrated this</button></div>${aiBlock(k, true)}`}</div>`; }).join("") : `<p class="empty">${_s("Nothing ticked off by your team in the last 7 days.")}</p>`}</div>`;
 }
 function doneBar(){
   const t = S.justDone && S.tasks.find(x => x.id === S.justDone); if (!t || !S.canWrite) return "";
@@ -1789,7 +1795,8 @@ function dayMobile(){
     ${fold(_s("Later or no date"), later.length, list(later, {noArea:true, noMeeting:true, noProject:true}))}
     ${inGerman(() => studioPanel(me) + newsletterPanel(me, T) + mediaPanel(me) + nlReviewPanel(me))}
     ${fold(_s("This Sunday") + (wk ? ": " + esc(wk.title) : ""), sunOpen.length + sunDone || (wk ? 1 : 0), `${wk ? `<p class="note" style="margin:0 0 8px">${esc(longDate(sun))} · ${_s("Memory verse")}: ${esc(wk.verse)}</p>` : ""}${sunOpen.length ? list(sunOpen, {owner:true, noArea:true}) : ""}${quickAdd("sun", {placeholder:"Add a Sunday prep task", pickOwner:true, owner:S.me, due:sun})}`)}
-    ${fold(_s("Done today"), done.length, list(done, {noArea:true}))}`;
+    ${fold(_s("Done today"), done.length, list(done, {noArea:true}))}
+    ${(() => { const td = teamDoneTasks(me, T); return fold(_s("Updates from your team"), td.length, teamDonePanel(me, T, td)); })()}`;
 }
 function moreView(){
   const me = person(S.me), T = today();
@@ -1798,7 +1805,7 @@ function moreView(){
       ${me.identity ? "" : `<p class="w" style="margin:0 0 10px"><button class="btn signal" data-a="identStart">Find my identity statement</button></p>`}${roleBlock(me)}</div>` : ""}
     <p class="mlbl msec">${_s("More areas")}</p>
     <div class="mmore">${TABS.filter(([k]) => !MTABS.some(m => m[0] === k)).map(([k, l]) => `<button data-a="tab" data-k="${k}">${ICON[k] || ""}<span>${_s(l)}</span></button>`).join("")}</div>
-    ${me ? (() => { const td = teamDoneTasks(me, T), fresh = td.filter(t => !t.celebrated).length; return `${oneToOnePanel(me, T)}${td.length ? `<details class="mfold"><summary><span>${_s("Done by your team")}</span><span class="n">${fresh || td.length}</span></summary><div class="mf-b">${teamDonePanel(me, T, td)}</div></details>` : ""}`; })() : ""}
+    ${me ? (() => { const td = teamDoneTasks(me, T), fresh = td.filter(t => !t.celebrated).length; return `${oneToOnePanel(me, T)}${td.length ? `<details class="mfold"><summary><span>${_s("Updates from your team")}</span><span class="n">${fresh || td.length}</span></summary><div class="mf-b">${teamDonePanel(me, T, td)}</div></details>` : ""}`; })() : ""}
     <p class="mlbl msec">${_s("Settings")}</p>
     <div class="panel"><div class="who" style="margin:0;flex-wrap:wrap">${S.people.length && !window.__HEY_LOCK_ME ? `<label class="me">You are <select data-me aria-label="You are"><option value="">Choose…</option>${people().map(p => `<option value="${p.id}"${p.id === S.me ? " selected" : ""}>${esc(p.name)}</option>`).join("")}</select></label>` : ""}<select class="lang" data-d="lang" aria-label="Language"><option value="0"${S.lang === 0 ? " selected" : ""}>DE</option><option value="1"${S.lang === 1 ? " selected" : ""}>EN</option></select>${window.__HEY ? `<button class="btn" data-a="logout">Log out</button>` : ""}</div></div>`;
 }
@@ -2001,7 +2008,6 @@ const ACT = {
     if (t.repeat) await ref.update(undo ? {due: t.prevDue || T, lastDone:"", prevDue:"", doneNote:"", celebrated:""} : {prevDue: t.due || "", due: nextDue(t.due, t.repeat, T), lastDone: T, doneNote:"", celebrated:""});
     else await ref.update(undo ? {done:false, doneAt:"", doneNote:"", celebrated:""} : {done:true, doneAt:T, doneNote:"", celebrated:""});
     S.justDone = undo ? "" : id; delete S.d["dn:note"];
-    if (!undo) { const boss = person((person(t.owner) || {}).reports); if (boss && !boss.unit) await notify(boss.id, "done", `${ownerName(t.owner)} finished: ${t.title}`); }
     if (t.requestId) { const rq = S.requests.find(x => x.id === t.requestId); if (rq) { await S.db.doc("requests/" + rq.id).update(undo ? { status: "accepted", doneAt: "" } : { status: "done", doneAt: T }); if (!undo) await notify(rq.from, "request", `${ownerName(t.owner)} finished your request: ${rq.title}`); } }
   },
   async doneNoteSave(){ const id = S.justDone, note = String(val("dn:note", "")).trim().slice(0, 600); if (!id) return; if (!note) { S.focus = "dn:note"; return; }
