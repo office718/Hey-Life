@@ -91,6 +91,14 @@ body.mob .wk-nav{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 1
 body.mob .wk-title{font-size:1.9rem}
 body.mob .facts{grid-template-columns:1fr;gap:0}body.mob .facts dt{font-size:.8rem;font-weight:700;margin-top:10px}body.mob .facts dd{font-weight:500}
 body.mob .cols{display:block}
+.nb{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 6px;margin-left:6px;border-radius:999px;background:var(--late);color:#fff;font:700 .75rem/1 var(--body,inherit);vertical-align:middle}
+.bnav button{position:relative}.bnav .nb{position:absolute;top:2px;left:calc(50% + 6px);margin:0}
+.feed{border:2px solid var(--late)}.feed-h{display:flex;justify-content:space-between;align-items:center;gap:12px}.feed-h h3{margin:0}
+.nfl{list-style:none;padding:0;margin:8px 0 0}.nf{padding:10px 0;border-top:1px solid var(--line)}.nf:first-child{border-top:0}
+.nf-t{margin:0;font-weight:600}.nf:not(.new) .nf-t{font-weight:400;color:var(--muted)}.nf-d{margin:2px 0 0}
+.nf-b{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}.nf-b .btn{margin:0}.nf-old summary{cursor:pointer;margin-top:10px;color:var(--muted);font-weight:600}
+.tmeta .seen{color:var(--ok);font-weight:600}
+body.mob{--bnav-h:72px}
 .pw-wrap{position:relative;display:block;flex:1 1 220px}.pw-wrap>input{width:100%;padding-right:48px}.pw-eye{position:absolute;right:4px;top:50%;transform:translateY(-50%);width:40px;height:40px;margin:0;padding:0;display:grid;place-items:center;border:0;border-radius:8px;background:transparent;color:inherit;cursor:pointer}.pw-eye:focus-visible{outline:2px solid currentColor}.pw-eye svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .cal ul{list-style:none;padding:0;margin:0 0 10px}.cal li{display:flex;flex-wrap:wrap;gap:2px 10px;padding:7px 0;border-bottom:1px solid var(--line)}.cal li:last-child{border-bottom:0}
 .cal .cal-d{font-weight:700;min-width:7.5em}.cal .cal-t{font-weight:600}.cal li .note{margin:0;width:100%}.cal .cal-away li .note{width:auto}
@@ -382,6 +390,7 @@ function taskRow(t, o = {}){
   else if (t.due && !dn) m.push(`<span class="due${od ? " late" : ""}">${od ? "Was due" : "Due"} ${esc(nice(t.due))}</span>`);
   if (t.repeat) m.push(`<span>${_s(REPEAT[t.repeat] || "")}</span>`);
   if (o.owner) m.push(`<span>${esc(ownerName(t.owner))}</span>`);
+  if (t.seenAt && t.owner !== S.me && !dn) m.push(`<span class="seen">✓ ${_s("seen")}</span>`);
   if (t.dim && DIMS[t.dim]) m.push(`<span>${DIMS[t.dim][1]}</span>`);
   if (t.projectId && !o.noProject){ const pj = S.projects.find(x => x.id === t.projectId); if (pj) m.push(`<span>${esc(pj.name)}</span>`); }
   if (t.area && t.area !== "General" && !o.noArea) m.push(`<span>${esc(_s(t.area))}</span>`);
@@ -998,13 +1007,25 @@ async function notify(to, kind, text){
   if (!to || to === S.me || !person(to) || !S.db) return;
   const old = S.notes.filter(n => n.to === to).sort((a,b) => (a.at || 0) - (b.at || 0));
   if (old.length >= 30) { try { await S.db.doc("notes/" + old[0].id).delete(); } catch (e) {} }
-  await S.db.collection("notes").add({ to, kind, text: String(text).slice(0, 300), from: S.me || "", at: Date.now() });
+  await S.db.collection("notes").add({ to, kind, text: String(text).slice(0, 300), from: S.me || "", at: Date.now(), read: false });
 }
+// ---------- "New for you": unread notes, a red badge, and one tap to react ----------
+const NOTES_FROM = 1796889600000; // notes from before 10 Dec 2026 count as read
+const unreadNote = n => n.to === S.me && (n.read === false || (n.read == null && (n.at || 0) >= NOTES_FROM));
+const unreadCount = () => S.notes.filter(unreadNote).length;
+const nbadge = n => n ? `<span class="nb" aria-label="${n} ${_s("new")}">${n > 99 ? "99+" : n}</span>` : "";
 function feedPanel(me){
-  const ns = S.notes.filter(n => n.to === me.id).sort((a,b) => (b.at || 0) - (a.at || 0)).slice(0, 12); if (!ns.length) return "";
-  return `<div class="panel" style="border:2px solid var(--signal);max-width:720px"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:12px"><h3>New for you</h3><button class="btn link w" style="min-height:0;padding:0" data-a="notesClear">Clear</button></div>
-    <ul class="rolelist" style="margin:8px 0 0">${ns.map(n => `<li>${esc(n.text)} <span class="note">(${esc(nice(iso(new Date(n.at || Date.now()))))})</span></li>`).join("")}</ul></div>`;
+  const all = S.notes.filter(n => n.to === me.id).sort((a,b) => (b.at || 0) - (a.at || 0)), fresh = all.filter(unreadNote), old = all.filter(n => !unreadNote(n)).slice(0, 10);
+  if (!all.length) return "";
+  const row = n => { const t = n.taskId ? S.tasks.find(x => x.id === n.taskId) : null, mineOpen = t && t.owner === S.me && !isDone(t, today()), asking = S.open.ask === n.id;
+    return `<li class="nf${unreadNote(n) ? " new" : ""}"><p class="nf-t">${esc(n.text)}</p><p class="note nf-d">${esc(nice(iso(new Date(n.at || Date.now()))))}${t && t.due && !isDone(t, today()) ? ` · ${_s("Due")} ${esc(nice(t.due))}` : ""}</p>
+      ${unreadNote(n) ? `<div class="nf-b">${mineOpen ? `<button class="btn primary" data-a="noteSeen" data-id="${n.id}">${_s("Got it")}</button><button class="btn" data-a="noteDone" data-id="${n.id}">${_s("Done")}</button>${n.from && person(n.from) ? `<button class="btn" data-a="noteAskOpen" data-id="${n.id}" aria-expanded="${asking}">${_s("Ask back")}</button>` : ""}` : `<button class="btn" data-a="noteRead" data-id="${n.id}">OK</button>`}</div>` : ""}
+      ${asking ? `<div class="add" style="margin-top:8px"><input type="text" data-d="ask:${n.id}" data-enter="@noteAsk:${n.id}" placeholder="${esc(_s("Your question to") + " " + ownerName(n.from))}" aria-label="${esc(_s("Your question"))}"><button class="btn primary" data-a="noteAsk" data-id="${n.id}">${_s("Send")}</button></div>` : ""}</li>`; };
+  return `<div class="panel feed" id="feed"><div class="feed-h"><h3>${_s("New for you")} ${nbadge(fresh.length)}</h3>${fresh.length > 1 ? `<button class="btn link" data-a="notesAllRead">${_s("Mark all as read")}</button>` : ""}</div>
+    ${fresh.length ? `<ul class="nfl">${fresh.map(row).join("")}</ul>` : `<p class="note" style="margin:6px 0 0">${_s("All caught up.")}</p>`}
+    ${old.length ? `<details class="nf-old"><summary>${_s("Earlier")}</summary><ul class="nfl">${old.map(row).join("")}</ul><div class="btns"><button class="btn link" data-a="notesClear">${_s("Clear")}</button></div></details>` : ""}</div>`;
 }
+function appBadge(){ const n = unreadCount(); try { if (navigator.setAppBadge) n ? navigator.setAppBadge(n) : navigator.clearAppBadge(); } catch (e) {} }
 function prioBlock(p, T){
   const q = quarterOf(T), ls = prioOf(p, T);
   if (S.open.prioEdit) return `<div class="panel form"><h3 style="margin-bottom:12px">My three priorities, ${qLabel(q)}</h3>
@@ -1515,6 +1536,7 @@ function growView(){
 }
 const mobQ = window.matchMedia ? window.matchMedia("(max-width: 700px)") : { matches: false };
 const MOB = () => !!mobQ.matches;
+if (location.hash === "#neu") { S.tab = "day"; S.scrollTo = "feed"; try { history.replaceState(null, "", location.pathname); } catch (e) {} }
 if (mobQ.addEventListener) mobQ.addEventListener("change", () => { if (S.tab === "more" && !MOB()) S.tab = "day"; render(); });
 const ICON = {
   day: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2"/></svg>',
@@ -1588,7 +1610,7 @@ function dayMobile(){
   const focus = [...late, ...now], next = focus.length ? focus : week.slice(0, 3), restWeek = focus.length ? week : week.slice(3);
   const sunAll = S.tasks.filter(t => t.area === "Sunday"), sunOpen = openOf(sunAll, T).filter(t => !t.due || t.due <= sun), sunDone = sunAll.filter(t => doneSince(t, mon)).length;
   const wk = weekOf(sun), fold = (title, n, inner, open) => n ? `<details class="mfold"${open ? " open" : ""}><summary><span>${title}</span><span class="n">${n}</span></summary><div class="mf-b">${inner}</div></details>` : "";
-  return `<div class="mstats"><div class="mstat${late.length ? " bad" : ""}"><b>${late.length}</b><span>${_s("Overdue")}</span></div><div class="mstat"><b>${now.length}</b><span>${_s("Today")}</span></div><div class="mstat"><b>${week.length}</b><span>${_s("This week")}</span></div></div>
+  return `${feedPanel(me)}<div class="mstats"><div class="mstat${late.length ? " bad" : ""}"><b>${late.length}</b><span>${_s("Overdue")}</span></div><div class="mstat"><b>${now.length}</b><span>${_s("Today")}</span></div><div class="mstat"><b>${week.length}</b><span>${_s("This week")}</span></div></div>
     ${requestsPanel(me, T)}${famCard(me, T)}
     <div class="panel"><p class="mlbl">${focus.length ? _s("Up next") : _s("Coming up this week")}</p>
       ${next.length ? list(next, {noArea:true, noMeeting:true, noProject:true}) : `<p class="empty">${_s("Nothing due. Add what you need to get done today.")}</p>`}
@@ -1642,13 +1664,13 @@ function render(){
   const mob = MOB(), meP = person(S.me); document.body.classList.toggle("mob", mob);
   if (mob) { app.innerHTML = `<header class="mtop"><div class="mt-t"><p class="mt-n">Hey ${esc(meP ? meP.name : "")}${meP ? "" : "there"}</p>${meP && meP.identity ? `<p class="mt-id">${esc(meP.identity)}</p>` : ""}</div><button class="mt-me" data-a="tab" data-k="more" aria-label="${_s("Profile and more")}">${esc((meP ? meP.name : "?").slice(0, 1))}</button></header>
     <main>${S.error ? `<div class="alert" role="alert"><span>${esc(S.error)}</span><button data-a="dismiss">Dismiss</button></div>` : ""}${body}${doneBar()}</main>
-    <nav class="bnav" aria-label="Sections">${MTABS.map(([k, l]) => { const cur = S.tab === k || (k === "more" && !MTABS.some(m => m[0] === S.tab)); return `<button data-a="tab" data-k="${k}"${cur ? ' aria-current="page"' : ""}>${ICON[k]}<span>${_s(l)}</span></button>`; }).join("")}</nav>`; }
+    <nav class="bnav" aria-label="Sections">${MTABS.map(([k, l]) => { const cur = S.tab === k || (k === "more" && !MTABS.some(m => m[0] === S.tab)); return `<button data-a="tab" data-k="${k}"${cur ? ' aria-current="page"' : ""}>${ICON[k]}<span>${_s(l)}</span>${k === "day" ? nbadge(unreadCount()) : ""}</button>`; }).join("")}</nav>`; }
   else app.innerHTML = `<header class="top"><div class="bar"><span class="mark">Hey Church Hamburg</span>
       <div class="who">${S.people.length && !window.__HEY_LOCK_ME ? `<label class="me">You are <select data-me aria-label="You are"><option value="">Choose…</option>${people().map(p => `<option value="${p.id}"${p.id === S.me ? " selected" : ""}>${esc(p.name)}</option>`).join("")}</select></label>` : ""}${window.__HEY ? `<button class="btn" data-a="logout">Log out</button>` : ""}<select class="lang" data-d="lang" aria-label="Language"><option value="0"${S.lang === 0 ? " selected" : ""}>DE</option><option value="1"${S.lang === 1 ? " selected" : ""}>EN</option></select></div></div>
-    <nav class="tabs" aria-label="Sections">${TABS.map(([k,l]) => `<button class="tab" data-a="tab" data-k="${k}"${S.tab === k ? ' aria-current="page"' : ""}>${_s(l)}</button>`).join("")}</nav></header>
+    <nav class="tabs" aria-label="Sections">${TABS.map(([k,l]) => `<button class="tab" data-a="tab" data-k="${k}"${S.tab === k ? ' aria-current="page"' : ""}>${_s(l)}${k === "day" ? nbadge(unreadCount()) : ""}</button>`).join("")}</nav></header>
     <main>${S.error ? `<div class="alert" role="alert"><span>${esc(S.error)}</span><button data-a="dismiss">Dismiss</button></div>` : ""}
     ${!S.canWrite ? `<p class="note" style="margin:0 0 20px">You can view this dashboard but not change it. Ask its owner for Contributor access.</p>` : ""}${body}${doneBar()}</main>`;
-  pwEyes(app);
+  pwEyes(app); appBadge();
   if (S.scrollTo){ const el = document.getElementById(S.scrollTo); S.scrollTo = ""; if (el && el.scrollIntoView) el.scrollIntoView({block:"start"}); }
   if (fk){ const el = app.querySelector(`[data-d="${fk}"]`); if (el){ el.focus({preventScroll: !!keep}); if (keep && s0 != null) { try { el.setSelectionRange(s0, s1); } catch (e) {} } } }
 }
@@ -1836,7 +1858,6 @@ const ACT = {
     else if (kind === "g") { o.owner = ref; o.due = val(`add:${k}:due`, ""); o.area = "Growth"; }
     else if (kind === "pj") { o.owner = val(`add:${k}:owner`, ""); o.due = val(`add:${k}:due`, ""); o.projectId = ref; }
     await S.db.collection("tasks").add(newTask(o));
-    await notify(o.owner, "task", `${meName()} gave you a task: ${title}`);
     delete S.d[tk]; S.focus = tk;
   },
   voice({k}){
@@ -1865,7 +1886,7 @@ const ACT = {
       const o = { title, owner: person(t.owner) ? t.owner : "", due: isDate(t.due) ? t.due : "", note: t.note || "" };
       if (kind === "g") o.area = "Growth"; if (kind === "sun") o.area = "Sunday"; if (kind === "m") o.meetingId = ref; if (kind === "pj") o.projectId = ref;
       await S.db.collection("tasks").add(newTask(o));
-      await notify(o.owner, "task", `${meName()} gave you a task: ${title}`); }
+      }
     voiceClear(); S.voice = null;
   },
   async personAdd(){
@@ -1964,7 +1985,7 @@ const ACT = {
     else { const support = v("support", "support", 600), by = val("gr:goalBy", p.goalBy || "");
       await ref.update({ goal: v("goal", "goal", 300), why: v("why", "why", 1000), strategy: v("strategy", "strategy", 1500), goalBy: isDate(by) ? by : "", goalStatus: v("status", "goalStatus", 20), support });
       for (const i of [0,1,2]) { const t = String(val("gr:s" + i, "")).trim().slice(0, 200), d = val("gr:d" + i, ""); if (!t) continue;
-        await S.db.collection("tasks").add(newTask({ title: t, owner: p.id, due: isDate(d) ? d : "", area: "Growth" })); await notify(p.id, "task", `${meName()} added a growth step for you: ${t}`); }
+        await S.db.collection("tasks").add(newTask({ title: t, owner: p.id, due: isDate(d) ? d : "", area: "Growth" })); }
       if (support && support !== (p.support || "")) { const boss = person(p.reports); if (boss && !boss.unit) await notify(boss.id, "support", `${p.name} asks for support: ${support}`); } }
     for (const x of Object.keys(S.d)) if (x.startsWith("gr:")) delete S.d[x]; S.ai.ident?.ctl?.abort(); delete S.ai.ident; S.open.growEdit = false; },
   oneToOne({id, prev}){ const p = person(id), me = person(S.me); if (!p) return; if (S.mtg && S.mtg.pid === id) { S.tab = "meetings"; window.scrollTo(0,0); return; } if (mtgBusy() && prev !== "mo:" + id) { S.confirm = "mo:" + id; return; } S.ai.mtg?.ctl?.abort(); clearMtg();
@@ -1976,6 +1997,13 @@ const ACT = {
     await S.db.doc("people/" + me.id).update({ prio: { [quarterOf(T)]: arr } }); S.open.prioEdit = false; },
   async prioToggle({id, k}){ const p = person(id); if (!p) return; const T = today(), arr = prioOf(p, T).map(x => ({ t: x.t, done: !!x.done })); if (!arr[+k]) return; arr[+k].done = !arr[+k].done;
     await S.db.doc("people/" + id).update({ prio: { [quarterOf(T)]: arr } }); },
+  noteAskOpen({id}){ S.open.ask = S.open.ask === id ? false : id; if (S.open.ask) S.focus = "ask:" + id; },
+  async noteRead({id}){ await S.db.doc("notes/" + id).update({ read: true }); },
+  async noteSeen({id}){ const n = S.notes.find(x => x.id === id); await S.db.doc("notes/" + id).update({ read: true }); if (n && n.taskId && S.tasks.some(t => t.id === n.taskId && t.owner === S.me)) await S.db.doc("tasks/" + n.taskId).update({ seenAt: Date.now() }); },
+  async noteDone({id}){ const n = S.notes.find(x => x.id === id); await S.db.doc("notes/" + id).update({ read: true }); const t = n && S.tasks.find(x => x.id === n.taskId); if (t && !isDone(t, today())) { await S.db.doc("tasks/" + t.id).update({ seenAt: t.seenAt || Date.now() }); await ACT.toggle({ id: t.id }); } },
+  async noteAsk({id}){ const n = S.notes.find(x => x.id === id), q = String(val("ask:" + id, "")).trim(); if (!n || !q) return; const t = S.tasks.find(x => x.id === n.taskId);
+    await notify(n.from, "question", `${meName()} ${_s("asks about")} „${t ? t.title : n.text}“: ${q}`); await S.db.doc("notes/" + id).update({ read: true }); if (t && t.owner === S.me) await S.db.doc("tasks/" + t.id).update({ seenAt: t.seenAt || Date.now() }); delete S.d["ask:" + id]; S.open.ask = false; },
+  async notesAllRead(){ for (const n of S.notes.filter(unreadNote)) await S.db.doc("notes/" + n.id).update({ read: true }); },
   async notesClear(){ for (const n of S.notes.filter(x => x.to === S.me)) await S.db.doc("notes/" + n.id).delete(); },
   async stopAdd(){ const text = String(val("st:text", "")).trim().slice(0, 300); if (!text) { S.focus = "st:text"; return; }
     await S.db.collection("stops").add({ text, quarter: quarterOf(today()), by: S.me || "", at: Date.now() }); delete S.d["st:text"]; S.focus = "st:text"; },
@@ -1983,7 +2011,7 @@ const ACT = {
   async seenAdd(){ const name = String(val("sn:name", "")).trim().slice(0, 80); if (!name) { S.focus = "sn:name"; return; }
     const what = String(val("sn:what", "")).trim().slice(0, 300), owner = val("sn:owner", S.me || ""), due = val("sn:due", addDays(today(), 7)), T = today();
     await S.db.collection("seen").add({ name, what, by: S.me || "", owner, stage: "spotted", at: T, stageAt: T });
-    if (owner) { const title = `Tell ${name}: I see in you`; await S.db.collection("tasks").add(newTask({ title, note: what, owner, due: isDate(due) ? due : "" })); await notify(owner, "task", `${meName()} gave you a task: ${title}`); }
+    if (owner) { const title = `Tell ${name}: I see in you`; await S.db.collection("tasks").add(newTask({ title, note: what, owner, due: isDate(due) ? due : "" })); }
     for (const k of Object.keys(S.d)) if (k.startsWith("sn:")) delete S.d[k]; S.focus = "sn:name"; },
   async seenDelete({id, prev}){ const ck = "seen:" + id; if (prev !== ck) { S.confirm = ck; return; } await S.db.doc("seen/" + id).delete(); },
   async positionAdd(){ const name = String(val("np2:name", "")).trim().slice(0, 80); if (!name) { S.focus = "np2:name"; return; }
@@ -2161,7 +2189,7 @@ const ACT = {
     const ref = S.db.collection("meetings").doc();
     await ref.set({ title, date: isDate(date) ? date : T, notes: mtgText().slice(0, 50000), decisions: String(val("m:decisions", "")).trim().slice(0, 20000), rhythmId: S.mtg.rid || "", personId: S.mtg.pid || "", projectId: S.mtg.prj || "", createdAt: Date.now() });
     for (const r of rows) { const tt = String(val(`m:${r}:title`, "")).trim(), ow = val(`m:${r}:owner`, "");
-      await S.db.collection("tasks").add(newTask({ title: tt, owner: ow, due: val(`m:${r}:due`, ""), meetingId: ref.id, projectId: S.mtg.prj || "" })); await notify(ow, "task", `New task from ${title}: ${tt}`); }
+      await S.db.collection("tasks").add(newTask({ title: tt, owner: ow, due: val(`m:${r}:due`, ""), meetingId: ref.id, projectId: S.mtg.prj || "" })); }
     S.ai.mtg?.ctl?.abort(); clearMtg();
   },
   async mtgDelete({id, prev}){ const ck = "mtg:" + id; if (prev !== ck) { S.confirm = ck; return; } await S.db.doc("meetings/" + id).delete(); },
@@ -2235,7 +2263,7 @@ async function run(name, arg){
 document.addEventListener("click", ev => { const b = ev.target.closest("[data-a]"); if (!b || b.disabled || !ACT[b.dataset.a]) return; run(b.dataset.a, { id: b.dataset.id, k: b.dataset.k }); });
 document.addEventListener("keydown", ev => {
   const t = ev.target; if (ev.key !== "Enter" || !t.dataset || !t.dataset.enter) return;
-  ev.preventDefault(); const v = t.dataset.enter; if (v[0] === "@") run(v.slice(1), {}); else run("add", { k: v });
+  ev.preventDefault(); const v = t.dataset.enter; if (v[0] === "@") { const [nm, arg] = v.slice(1).split(":"); run(nm, arg ? { id: arg } : {}); } else run("add", { k: v });
 });
 document.addEventListener("input", ev => { const t = ev.target; if (t.dataset && t.dataset.d) S.d[t.dataset.d] = t.type === "checkbox" ? t.checked : t.value; });
 document.addEventListener("change", async ev => {

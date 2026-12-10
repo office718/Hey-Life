@@ -1,8 +1,10 @@
-// Morning push: "You have N tasks today" for everyone with a linked person and a device.
+// Morning push (Mon–Sat 7:30): today's tasks, and newly overdue tasks once, so each person gets at most one push a day.
+// Tasks 3+ days overdue also leave a quiet note for whoever handed them out.
 import cron from "node-cron";
 import { cfg } from "./config.ts";
-import { q } from "./db.ts";
-import { pushToPerson } from "./notify.ts";
+import { q, one } from "./db.ts";
+import { changed } from "./realtime.ts";
+import { pushToPerson, addNote } from "./notify.ts";
 
 const todayIso = () => new Intl.DateTimeFormat("sv-SE", { timeZone: cfg.tz }).format(new Date()); // YYYY-MM-DD
 
@@ -10,25 +12,50 @@ const todayIso = () => new Intl.DateTimeFormat("sv-SE", { timeZone: cfg.tz }).fo
 const heartLine = (day: string, en: boolean) => day >= "2027-01-04" && new Date(day + "T12:00:00Z").getUTCDay() === 1
   ? (en ? " And: your heart check for this week." : " Und: dein Herz-Check für diese Woche.") : "";
 
+const addDaysIso = (d: string, n: number) => { const x = new Date(d + "T12:00:00Z"); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); };
+type Task = { id: string; data: any };
+const patchTask = (id: string, patch: object) => q("update documents set data = data || $2::jsonb, updated_at = now() where collection = 'tasks' and id = $1", [id, JSON.stringify(patch)]);
+
+/** Tasks 3 or more days late tell whoever handed them out, once. */
+export async function lateNotes(day: string) {
+  const late = await q<Task>(`select id, data from documents where collection = 'tasks'
+      and coalesce((data->>'done')::boolean, false) = false and coalesce(data->>'repeat', '') = ''
+      and coalesce(data->>'due', '') <> '' and data->>'due' <= $1 and coalesce(data->>'lateNotified', '') = ''
+      and coalesce(data->>'by', '') <> '' and data->>'by' <> coalesce(data->>'owner', '')`, [addDaysIso(day, -3)]);
+  for (const t of late) {
+    const owner = await one<{ name: string }>("select data->>'name' as name from documents where collection = 'people' and id = $1", [t.data.owner]);
+    const u = await one<{ lang: string }>("select lang from users where person_id = $1 and not disabled limit 1", [t.data.by]);
+    const en = u?.lang === "en", who = owner?.name || (en ? "Nobody" : "Niemand");
+    await addNote({ to: t.data.by, kind: "late", text: en ? `${who}: 3+ days overdue: ${t.data.title}` : `${who}: seit 3+ Tagen überfällig: ${t.data.title}`, taskId: t.id }, false);
+    await patchTask(t.id, { lateNotified: day });
+  }
+  if (late.length) changed("tasks");
+}
+
 export async function morningBriefing() {
   const day = todayIso();
-  const rows = await q<{ person_id: string; lang: string; due_today: string; overdue: string }>(
-    `select u.person_id, min(u.lang) as lang,
-            count(t.id) filter (where t.data->>'due' = $1) as due_today,
-            count(t.id) filter (where t.data->>'due' < $1 and t.data->>'due' <> '') as overdue
-       from users u
-       join push_subscriptions s on s.user_id = u.id
-       left join documents t on t.collection = 'tasks' and t.data->>'owner' = u.person_id and coalesce((t.data->>'done')::boolean, false) = false
-      where not u.disabled and u.person_id is not null
-      group by u.person_id`, [day]);
-  for (const r of rows) {
-    const n = +r.due_today, late = +r.overdue;
-    if (!n && !late && !heartLine(day, false)) continue;
+  await lateNotes(day).catch(e => console.error("late notes", e));
+  const people = await q<{ person_id: string; lang: string }>(
+    `select u.person_id, min(u.lang) as lang from users u join push_subscriptions s on s.user_id = u.id
+      where not u.disabled and u.person_id is not null group by u.person_id`);
+  for (const r of people) {
+    const open = await q<Task>(`select id, data from documents where collection = 'tasks' and data->>'owner' = $1
+        and coalesce((data->>'done')::boolean, false) = false`, [r.person_id]);
+    const n = open.filter(t => t.data.due === day).length;
+    const late = open.filter(t => t.data.due && t.data.due < day);
+    const fresh = late.filter(t => !t.data.remindedAt && !t.data.repeat).sort((a, b) => String(b.data.due).localeCompare(String(a.data.due)));
+    if (!n && !late.length && !heartLine(day, false)) continue;
     const en = r.lang === "en";
-    const body = en
-      ? `${n} task${n === 1 ? "" : "s"} for today${late ? `, ${late} overdue` : ""}. Start with your priorities.`
-      : `${n} Aufgabe${n === 1 ? "" : "n"} für heute${late ? `, ${late} überfällig` : ""}. Starte mit deinen Prioritäten.`;
+    let body = en
+      ? `${n} task${n === 1 ? "" : "s"} for today${late.length ? `, ${late.length} overdue` : ""}. Start with your priorities.`
+      : `${n} Aufgabe${n === 1 ? "" : "n"} für heute${late.length ? `, ${late.length} überfällig` : ""}. Starte mit deinen Prioritäten.`;
+    if (fresh.length) {
+      const first = String(fresh[0].data.title || "").slice(0, 120), more = fresh.length - 1;
+      body = (en ? `Overdue: ${first}${more ? ` (+${more} more)` : ""}. Done, move it or hand it on? ` : `Überfällig: ${first}${more ? ` (+${more} weitere)` : ""}. Erledigt, verschieben oder abgeben? `) + body;
+    }
     await pushToPerson(r.person_id, en ? "Good morning" : "Guten Morgen", body + heartLine(day, en), "/");
+    for (const t of fresh) await patchTask(t.id, { remindedAt: day });
+    if (fresh.length) changed("tasks");
   }
 }
 
