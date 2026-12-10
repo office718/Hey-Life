@@ -53,8 +53,8 @@ const safeJson = (o: unknown) => JSON.stringify(o).replace(/</g, "\\u003c");
 function dashboardFor(u: User) {
   const head = `<link rel="manifest" href="/manifest.webmanifest">
 <meta name="theme-color" content="#0F353A">
-<link rel="icon" href="/icon.svg?v=3" type="image/svg+xml">
-<link rel="apple-touch-icon" href="/icon-180.png?v=3">
+<link rel="icon" href="/icon.svg?v=4" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/icon-180.png?v=4">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <script>window.__HEY=${safeJson({ me: u.person_id || "", lang: u.lang, role: u.role, email: u.email, login: u.login })};
 try{localStorage.setItem("hey.me",window.__HEY.me);if(localStorage.getItem("hey.lang")===null)localStorage.setItem("hey.lang",window.__HEY.lang==="en"?"1":"0");}catch(e){}
