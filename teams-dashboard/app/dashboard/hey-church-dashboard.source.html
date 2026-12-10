@@ -91,6 +91,17 @@ body.mob .wk-nav{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 1
 body.mob .wk-title{font-size:1.9rem}
 body.mob .facts{grid-template-columns:1fr;gap:0}body.mob .facts dt{font-size:.8rem;font-weight:700;margin-top:10px}body.mob .facts dd{font-weight:500}
 body.mob .cols{display:block}
+.md .row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.md label{display:block;font-weight:600;margin:0 0 10px}.md label input,.md label textarea,.md label select{width:100%;margin-top:4px}
+.md-new summary{cursor:pointer;font-weight:700;margin:8px 0 10px}.md-chips{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}.md-chips .chip{min-height:34px;padding:4px 12px}
+.md-chk{display:flex!important;gap:8px;align-items:flex-start;font-weight:500!important}.md-chk input{width:auto!important;margin-top:4px}.md-up{margin-top:10px!important;font-weight:500!important}
+.md-f input{width:100%;margin:6px 0 8px}.md-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:12px}
+.md-c{margin:0;background:var(--bg);border-radius:12px;overflow:hidden;display:flex;flex-direction:column}.md-c img{width:100%;height:auto;aspect-ratio:1/1;object-fit:cover;display:block;background:var(--wash)}
+.md-c figcaption{padding:8px 10px 0;display:flex;flex-direction:column;gap:2px}.md-c figcaption .note{margin:0;font-size:.8rem}.md-b{display:flex;flex-wrap:wrap;gap:6px;padding:8px 10px 10px;margin-top:auto}.md-b .btn{margin:0;min-height:36px;padding:4px 10px;font-size:.85rem}
+.md-b a.btn{text-decoration:none;color:inherit;display:inline-flex;align-items:center}
+.md-c.pick{outline:2px solid transparent}.md-c.pick:hover{outline-color:var(--signal)}
+.nl-pic{margin:0 0 10px}.nl-pic .lbl{display:block;font-weight:600;margin-bottom:4px}.nl-pic input{width:100%}.nl-pic-m{display:flex;align-items:center;gap:10px}.nl-pic-m img{width:72px;height:72px;object-fit:cover;border-radius:8px}
+.nl-th{width:48px;height:48px;object-fit:cover;border-radius:6px;vertical-align:middle}
+@media (max-width:700px){.md .row{grid-template-columns:1fr}.md-g{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .nl-blk{border-top:1px solid var(--line);padding:14px 0 6px}.nl-blk:first-child{border-top:0;padding-top:4px}.nl-blk label{display:block;margin:0 0 10px;font-weight:600}
 .nl-blk input,.nl-blk textarea,.nl-blk select{width:100%;margin-top:4px}.nl-blk .row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .nl-h{display:flex;align-items:center;gap:10px}.nl-h h3{margin:0}.nl-g{margin:4px 0 12px;max-width:68ch}
@@ -509,7 +520,7 @@ function dayView(){
       ${!late.length && !now.length ? `<p class="empty">Nothing due today. Add a task below or pull one forward from this week.</p>` : ""}
       ${quickAdd("day", {placeholder:"Add a task for yourself", due:T})}
     </div>
-    ${studioPanel(me)}${newsletterPanel(me, T)}${nlReviewPanel(me)}
+    ${studioPanel(me)}${newsletterPanel(me, T)}${mediaPanel(me)}${nlReviewPanel(me)}
     ${loose.length ? `<div class="panel">${section("", "From meetings, nobody assigned yet", loose)}<p class="note">Tap a task to give it an owner. Until then it shows here for everyone.</p></div>` : ""}
     ${week.length || later.length ? `<div class="panel">${section("", "This week", week)}${section("", "Later or no date", later)}</div>` : ""}
     ${done.length ? `<div class="panel quiet">${section("", "Done today", done)}</div>` : ""}
@@ -853,7 +864,13 @@ function aiKeyPanel(){
     ${a == null || fromServer ? "" : `<div class="add"><input id="ai-key" type="password" autocomplete="off" spellcheck="false" placeholder="sk-ant-…" aria-label="Anthropic API key" data-enter="@aiKeySave"><button class="btn primary" data-a="aiKeySave">${a.set ? "Replace key" : "Save key"}</button></div>`}
     ${a && a.set && a.source === "app" ? `<div class="btns" style="margin-top:6px"><button class="btn link danger" data-a="aiKeyRemove">${S.confirm === "aikey" ? "Remove for good: AI switches off" : "Remove key"}</button></div>` : ""}
     ${a && a.set ? `<div class="btns" style="margin-top:6px"><button class="btn" data-a="aiKeyTest">Test AI now</button></div>` : ""}
-    ${S.aErr ? `<p class="note err" role="alert">${esc(S.aErr)}</p>` : ""}${S.aMsg ? `<p class="note" role="status">${esc(S.aMsg)}</p>` : ""}</div>`;
+    ${S.aErr ? `<p class="note err" role="alert">${esc(S.aErr)}</p>` : ""}${S.aMsg ? `<p class="note" role="status">${esc(S.aMsg)}</p>` : ""}
+    <h3 style="margin:22px 0 6px">${_s("Pictures (OpenAI)")}</h3>
+    <p class="note" style="margin:0 0 10px">${_s("For the picture library: pictures created from a description. Create a key at platform.openai.com under API keys. About 4 to 6 cents per picture.")}</p>
+    ${S.imgCfg == null ? "" : `<p style="margin:0 0 10px"><strong>${S.imgCfg.set ? _s("Pictures are switched on") : _s("No key yet: pictures are switched off")}</strong>${S.imgCfg.set ? ` <span class="note">(${esc(S.imgCfg.hint)})</span>` : ""}</p>`}
+    ${S.imgCfg && S.imgCfg.source === "server" ? "" : `<div class="add"><input id="img-key" type="password" autocomplete="off" spellcheck="false" placeholder="sk-…" aria-label="OpenAI API key" data-enter="@imgKeySave"><button class="btn primary" data-a="imgKeySave">${S.imgCfg && S.imgCfg.set ? _s("Replace key") : _s("Save key")}</button></div>`}
+    ${S.imgCfg && S.imgCfg.set && S.imgCfg.source === "app" ? `<div class="btns" style="margin-top:6px"><button class="btn link danger" data-a="imgKeyRemove">${S.confirm === "imgkey" ? _s("Remove for good: pictures switch off") : _s("Remove key")}</button></div>` : ""}
+    ${S.iErr ? `<p class="note err" role="alert">${esc(S.iErr)}</p>` : ""}${S.iMsg ? `<p class="note" role="status">${esc(S.iMsg)}</p>` : ""}</div>`;
 }
 const aiTestMsg = t => (t.code === "no_credit" ? "The key works, but the Anthropic account has no credit yet. Add credit at console.anthropic.com under Billing, then test again."
   : t.code === "key_rejected" ? "Anthropic did not accept this key. Copy it again from console.anthropic.com."
@@ -1141,14 +1158,75 @@ const nlMonth = d => parse(d).toLocaleDateString("de-DE", { month:"long", year:"
 const dimDe = k => DIMS[k] ? DIMS[k][0] : "";
 function nlApprover(me){ const b = person(me.reports); if (b && !b.unit && !b.vacant) return b; return people().find(p => (person(p.reports) || {}).unit) || null; }
 const NL_STEPS = [[-14, "Content deadline", "Everything for this issue has reached you, as requests or in the box below."], [-11, "Draft", "Claude drafts the three sections. Check every line and fill the [brackets]."], [-7, "Approval", "APPROVER approves the draft."], [-3, "Mailchimp", "Into the template, send a test email, schedule it for Sunday morning."], [0, "Send", "The newsletter goes out."]];
+// ---------- image library: generate from a description or upload, keep for reuse all year ----------
+const MEDIA_TAGS = ["Hey Fams", "Celebration", "Taufe", "Kids", "Youth", "Weihnachten", "Ostern", "Newsletter", "Social Media"];
+async function mediaApi(path, opt){
+  const r = await fetch(path, { credentials: "same-origin", ...(opt || {}), headers: { "content-type": "application/json", "x-hey-client": "1" } });
+  if (r.status === 401) { location.href = "/login"; throw { skip: true }; }
+  const out = await r.json().catch(() => ({})); if (!r.ok) throw { code: out.code || String(r.status), detail: out.detail || "" }; return out;
+}
+function mediaLoad(force){ if ((S.media && !force) || S.mediaLoading) return; S.mediaLoading = true;
+  mediaApi("/api/media").then(x => { S.media = x; }).catch(e => { if (!(e && e.skip)) S.media = []; }).then(() => { S.mediaLoading = false; softRender(); }); }
+const mediaErr = e => e && e.code === "images_disabled" ? _s("Picture generation is not switched on yet. An admin adds the OpenAI key under More → AI key.")
+  : e && e.code === "no_credit" ? _s("The OpenAI account has no credit. Add credit at platform.openai.com under Billing.")
+  : e && e.code === "refused" ? _s("This description was refused. Describe the picture differently.")
+  : e && e.code === "too_large" ? _s("The picture is too large.") : e && e.code === "forbidden" ? _s("Only the newsletter, social media and staff can add pictures.")
+  : _s("That did not work. Please try again.") + (e && e.detail ? " (" + e.detail + ")" : "");
+const mediaUrl = (id, dl) => "/api/media/" + encodeURIComponent(id) + (dl ? "?download=1" : "");
+const mediaRef = v => /^media:/.test(v || "") ? (S.media || []).find(m => m.id === v.slice(6)) || { id: v.slice(6), title: _s("Picture from the library") } : null;
+function mediaPanel(me){
+  if (!me.studio) return "";
+  mediaLoad();
+  const all = S.media || [], q = String(val("md:q", "")).trim().toLowerCase(), tag = S.mediaTag || "";
+  const tags = [...new Set(all.flatMap(m => String(m.tags || "").split(",").map(x => x.trim()).filter(Boolean)))].sort();
+  const list = all.filter(m => (!tag || String(m.tags || "").split(",").map(x => x.trim()).includes(tag)) && (!q || (m.title + " " + m.tags + " " + m.prompt).toLowerCase().includes(q)));
+  const g = S.mediaGen || {}, pick = S.mediaPick || "";
+  const card = m => `<figure class="md-c${pick ? " pick" : ""}"><img src="${mediaUrl(m.id)}" alt="${esc(m.title)}" loading="lazy" width="${m.width || 400}" height="${m.height || 400}">
+      <figcaption><strong>${esc(m.title || _s("Untitled"))}</strong>${m.tags ? `<span class="note">${esc(m.tags)}</span>` : ""}</figcaption>
+      <div class="md-b">${pick ? `<button class="btn primary" data-a="mediaUse" data-id="${m.id}">${_s("Use this picture")}</button>` : `<a class="btn" href="${mediaUrl(m.id, 1)}" download>${_s("Download")}</a>
+        <button class="btn" data-a="mediaUseIn" data-id="${m.id}" data-k="c">${_s("Block")} 1</button><button class="btn" data-a="mediaUseIn" data-id="${m.id}" data-k="s">${_s("Block")} 2</button>
+        <button class="btn link danger" data-a="mediaDel" data-id="${m.id}">${S.confirm === "md:" + m.id ? _s("Delete for good") : "✕"}</button>`}</div></figure>`;
+  return `<div class="panel md" id="media"><div class="feed-h"><h3>${_s("Picture library")} <span class="note">(${all.length})</span></h3>${pick ? `<button class="btn link" data-a="mediaPickOff">${_s("Cancel")}</button>` : ""}</div>
+    ${pick ? `<p class="note">${_s("Choose a picture for block")} ${pick === "c" ? 1 : 2}.</p>` : `<p class="note">${_s("Pictures you create or upload stay here for the whole year, so you can use a Hey Fams picture again in March.")}</p>
+    <details class="md-new"${all.length ? "" : ' open=""'}><summary>${_s("Create a new picture")}</summary>
+      <label>${_s("Describe the picture")}<textarea rows="3" data-d="md:prompt" placeholder="${esc(_s("A small group of young adults laughing around a kitchen table with tea and an open Bible, evening light"))}">${esc(val("md:prompt", ""))}</textarea></label>
+      <div class="row"><label>${_s("Title")}<input type="text" data-d="md:title" value="${esc(val("md:title", ""))}" placeholder="Hey Fams Abend"></label>
+        <label>${_s("Format")}${sel("md:format", [["square", _s("Square (Instagram, newsletter)")], ["wide", _s("Wide (website, slides)")], ["tall", _s("Tall (story)")]], val("md:format", "square"), "Format")}</label></div>
+      <label>${_s("Tags, separated by commas")}<input type="text" data-d="md:tags" value="${esc(val("md:tags", ""))}" placeholder="Hey Fams, Newsletter"></label>
+      <div class="md-chips">${MEDIA_TAGS.map(t => `<button class="chip" data-a="mediaTagAdd" data-k="${esc(t)}">+ ${esc(t)}</button>`).join("")}</div>
+      <label class="md-chk"><input type="checkbox" data-d="md:brand"${val("md:brand", true) ? " checked" : ""}> ${_s("Hey Church style (warm, real people, teal and yellow accents, no text in the picture)")}</label>
+      <div class="btns w">${g.busy ? `<span class="note" role="status">${_s("Creating the picture. This can take up to a minute.")}</span>` : `<button class="btn signal" data-a="mediaGen">${_s("Create picture")}</button>`}</div>
+      ${g.err ? `<p class="note err" role="alert">${esc(g.err)}</p>` : ""}
+      <label class="md-up">${_s("Or upload your own picture (photo, Canva export)")}<input type="file" data-file="media" accept="image/*"></label>${S.mediaUp ? `<p class="note" role="status">${esc(S.mediaUp)}</p>` : ""}
+    </details>`}
+    ${all.length ? `<div class="md-f"><input type="search" data-d="md:q" placeholder="${esc(_s("Search pictures"))}" aria-label="${esc(_s("Search pictures"))}" value="${esc(val("md:q", ""))}">
+      <div class="md-chips">${["", ...tags].map(t => `<button class="chip${tag === t ? " on" : ""}" data-a="mediaFilter" data-k="${esc(t)}">${t ? esc(t) : _s("All")}</button>`).join("")}</div></div>
+      <div class="md-g">${list.map(card).join("") || `<p class="empty">${_s("No picture matches.")}</p>`}</div>` : S.media ? "" : `<p class="note">${_s("Loading…")}</p>`}</div>`;
+}
+async function mediaFile(f){
+  if (!f) return; if (!/^image\//.test(f.type)) { S.mediaUp = _s("Please choose a picture."); render(); return; }
+  S.mediaUp = _s("Uploading…"); render();
+  try {
+    const url = URL.createObjectURL(f), img = await new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = url; });
+    const k = Math.min(1, 1600 / Math.max(img.naturalWidth, img.naturalHeight)), w = Math.round(img.naturalWidth * k), h = Math.round(img.naturalHeight * k);
+    const cv = document.createElement("canvas"); cv.width = w; cv.height = h; cv.getContext("2d").drawImage(img, 0, 0, w, h); URL.revokeObjectURL(url);
+    let blob = await new Promise(ok => cv.toBlob(ok, "image/webp", 0.85)); let mime = "image/webp";
+    if (!blob || blob.type !== "image/webp") { blob = await new Promise(ok => cv.toBlob(ok, "image/jpeg", 0.85)); mime = "image/jpeg"; }
+    const b64 = await new Promise(ok => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(",")[1]); r.readAsDataURL(blob); });
+    const m = await mediaApi("/api/media", { method: "POST", body: JSON.stringify({ mime, data: b64, width: w, height: h, title: String(val("md:title", "") || f.name.replace(/\.[^.]+$/, "")).trim(), tags: String(val("md:tags", "")).trim() }) });
+    S.media = [m, ...(S.media || [])]; S.mediaUp = _s("Saved in the library."); delete S.d["md:title"];
+  } catch (e) { if (e && e.skip) return; S.mediaUp = mediaErr(e); }
+  render();
+}
 // ---------- newsletter: three blocks. 1 What we celebrate and why, 2 the next step as a story, 3 what is coming (8 weeks) ----------
 // Old issues used now / join / soon; they are still shown.
+const nlImgText = v => { const m = mediaRef(v); return m ? `Bildbibliothek: ${m.title || m.id}` : v; };
 const nlNew = n => !!(n && (n.celebrate || n.step || n.dates));
 const nlStory = st => [st.pain, st.usual, st.gap, st.help].map(x => String(x || "").trim()).filter(Boolean).join("\n\n");
 const nlDateLine = d => `${isDate(d.date) ? shortDate(d.date) + ": " : ""}${d.title || ""}${d.text ? ". " + d.text : ""}${d.link ? " (" + d.link + ")" : ""}`;
 function nlBlockText(n, k){
-  if (k === "celebrate") { const c = n.celebrate || {}; return ["WIR FEIERN" + (dimDe(c.dim) ? " · " + dimDe(c.dim) : ""), c.title, c.text, c.why, c.cta ? `[Button] ${c.cta}${c.link ? " → " + c.link : ""}` : "", c.img ? `[Bild] ${c.img}` : ""].filter(Boolean).join("\n"); }
-  if (k === "step") { const st = n.step || {}; return ["DEIN NÄCHSTER SCHRITT", st.title, nlStory(st), st.cta ? `[Button] ${st.cta}${st.link ? " → " + st.link : ""}` : "", st.img ? `[Bild] ${st.img}` : ""].filter(Boolean).join("\n"); }
+  if (k === "celebrate") { const c = n.celebrate || {}; return ["WIR FEIERN" + (dimDe(c.dim) ? " · " + dimDe(c.dim) : ""), c.title, c.text, c.why, c.cta ? `[Button] ${c.cta}${c.link ? " → " + c.link : ""}` : "", c.img ? `[Bild] ${nlImgText(c.img)}` : ""].filter(Boolean).join("\n"); }
+  if (k === "step") { const st = n.step || {}; return ["DEIN NÄCHSTER SCHRITT", st.title, nlStory(st), st.cta ? `[Button] ${st.cta}${st.link ? " → " + st.link : ""}` : "", st.img ? `[Bild] ${nlImgText(st.img)}` : ""].filter(Boolean).join("\n"); }
   const ds = (n.dates || []).filter(d => d.title); return ds.length ? ["WAS KOMMT", ...ds.map(d => "· " + nlDateLine(d))].join("\n") : "";
 }
 function nlText(n){ const L = [`Betreff: ${n.subject || ""}`, `Vorschau: ${n.preheader || ""}`, "", "Hey [Vorname],", ""];
@@ -1161,8 +1239,8 @@ const nlLink = u => /^https?:\/\//i.test(u || "") ? `<a href="${esc(u)}" target=
 function nlView(doc){ const n = doc.nl || {}, b = "nl-" + doc.id, tag = k => dimDe(k) ? `<span class="note" style="margin:0">${esc(dimDe(k))}</span>` : "";
   if (nlNew(n)) { const c = n.celebrate || {}, st = n.step || {}, ds = (n.dates || []).filter(d => d.title);
     return `<dl class="facts" style="margin:6px 0 10px"><dt>Subject</dt><dd>${esc(n.subject)}</dd><dt>Preview</dt><dd>${esc(n.preheader)}</dd></dl>
-      <div class="group"><div class="gh"><h3>1 · ${_s("We celebrate")}: ${esc(c.title)}</h3>${tag(c.dim)}</div><p style="margin:0 0 6px;max-width:62ch;white-space:pre-wrap">${esc(c.text)}</p>${c.why ? `<p style="margin:0 0 6px;max-width:62ch;white-space:pre-wrap"><em>${esc(c.why)}</em></p>` : ""}<p class="note" style="margin:0">Button: ${esc(c.cta)}${c.link ? " → " + nlLink(c.link) : ""}${c.img ? ` · ${_s("Picture")}: ${nlLink(c.img)}` : ""}</p></div>
-      <div class="group"><div class="gh"><h3>2 · ${_s("Your next step")}: ${esc(st.title)}</h3></div><p style="margin:0 0 6px;max-width:62ch;white-space:pre-wrap">${esc(nlStory(st))}</p><p class="note" style="margin:0">Button: ${esc(st.cta)}${st.link ? " → " + nlLink(st.link) : ""}${st.img ? ` · ${_s("Picture")}: ${nlLink(st.img)}` : ""}</p></div>
+      <div class="group"><div class="gh"><h3>1 · ${_s("We celebrate")}: ${esc(c.title)}</h3>${tag(c.dim)}</div><p style="margin:0 0 6px;max-width:62ch;white-space:pre-wrap">${esc(c.text)}</p>${c.why ? `<p style="margin:0 0 6px;max-width:62ch;white-space:pre-wrap"><em>${esc(c.why)}</em></p>` : ""}<p class="note" style="margin:0">Button: ${esc(c.cta)}${c.link ? " → " + nlLink(c.link) : ""}${c.img ? ` · ${_s("Picture")}: ${mediaRef(c.img) ? `<img class="nl-th" src="${mediaUrl(mediaRef(c.img).id)}" alt="">` : nlLink(c.img)}` : ""}</p></div>
+      <div class="group"><div class="gh"><h3>2 · ${_s("Your next step")}: ${esc(st.title)}</h3></div><p style="margin:0 0 6px;max-width:62ch;white-space:pre-wrap">${esc(nlStory(st))}</p><p class="note" style="margin:0">Button: ${esc(st.cta)}${st.link ? " → " + nlLink(st.link) : ""}${st.img ? ` · ${_s("Picture")}: ${mediaRef(st.img) ? `<img class="nl-th" src="${mediaUrl(mediaRef(st.img).id)}" alt="">` : nlLink(st.img)}` : ""}</p></div>
       ${ds.length ? `<div class="group"><div class="gh"><h3>3 · ${_s("What is coming")}</h3></div><ul class="rolelist" style="margin:0">${ds.map(d => `<li>${esc(nlDateLine(d))}</li>`).join("")}</ul></div>` : ""}
       <details><summary>The whole newsletter as text</summary>${copyBox(b, nlText(n), 14)}<div class="btns w">${copyBtn2(b, "Copy the newsletter")}</div></details>`; }
   return `<dl class="facts" style="margin:6px 0 10px"><dt>Subject</dt><dd>${esc(n.subject)}</dd><dt>Preview</dt><dd>${esc(n.preheader)}</dd></dl>
@@ -1183,6 +1261,12 @@ function nlSuggest(issue){
 // Tracy's editor. Values live in S.d under nle:… until she saves; the dates list lives in S.nlDates.
 function nlDatesRead(){ S.nlDates = (S.nlDates || []).map((d, i) => ({ date: val(`nle:d:${i}:date`, d.date || ""), title: val(`nle:d:${i}:title`, d.title || ""), text: val(`nle:d:${i}:text`, d.text || ""), link: val(`nle:d:${i}:link`, d.link || "") })); }
 function nlDatesClear(){ for (const x of Object.keys(S.d)) if (x.startsWith("nle:d:")) delete S.d[x]; }
+function nlPic(k, saved){
+  const v = String(val("nle:" + k + ":img", saved || "") || ""), m = mediaRef(v);
+  return `<div class="nl-pic" id="nl-${k}"><span class="lbl">${_s("Picture")}</span>${m ? `<div class="nl-pic-m"><img src="${mediaUrl(m.id)}" alt="${esc(m.title)}"><span>${esc(m.title)}</span><button class="btn link" data-a="mediaClear" data-k="${k}">${_s("Remove")}</button></div>`
+    : `<input type="text" data-d="nle:${k}:img" value="${esc(v)}" placeholder="${esc(_s("Link (Drive, Canva) or an idea"))}" aria-label="${esc(_s("Picture"))}">`}
+    <div class="btns w" style="margin:6px 0 0"><button class="btn" data-a="mediaPick" data-k="${k}">${_s("Choose from the picture library")}</button></div></div>`;
+}
 function nlForm(doc, issue){
   const n = (doc && nlNew(doc.nl) ? doc.nl : {}) || {}, c = n.celebrate || {}, st = n.step || {};
   if (!S.nlDates || S.nlDatesFor !== issue) { S.nlDates = JSON.parse(JSON.stringify(n.dates || [])); S.nlDatesFor = issue; }
@@ -1202,7 +1286,7 @@ function nlForm(doc, issue){
       <div class="row"><label>${_s("Dimension")}${sel("nle:c:dim", dims, val("nle:c:dim", c.dim || ""), "Dimension")}</label>
         <label>${_s("Button text (max. 4 words)")}<input type="text" data-d="nle:c:cta" value="${f("c:cta", c.cta)}" placeholder="Jetzt anmelden"></label></div>
       <div class="row"><label>${_s("Button link")}<input type="text" inputmode="url" autocapitalize="off" spellcheck="false" data-d="nle:c:link" value="${f("c:link", c.link)}" placeholder="https://heychurch.de/…"></label>
-        <label>${_s("Picture: link (Drive, Canva) or idea")}<input type="text" data-d="nle:c:img" value="${f("c:img", c.img)}" placeholder="Foto von der Taufe, Drive-Link"></label></div></div>
+        ${nlPic("c", c.img)}</div></div>
 
     <div class="nl-blk"><div class="nl-h"><h3>2 · ${_s("Your next step")}</h3>${ok(cur.s.title, cur.s.pain, cur.s.help, cur.s.cta)}</div>
       <p class="note nl-g">${_s("Inspire the church into the next season and bring everyone on board for the next right step. Tell it as a story: the pain, how people usually react, why that does not really help, and what we believe helps. Then the call to action.")}</p>
@@ -1213,7 +1297,7 @@ function nlForm(doc, issue){
       <label>${_s("4. What we believe helps: the next step")}<textarea rows="3" data-d="nle:s:help">${f("s:help", st.help)}</textarea></label>
       <div class="row"><label>${_s("Button text (max. 4 words)")}<input type="text" data-d="nle:s:cta" value="${f("s:cta", st.cta)}" placeholder="Sei dabei"></label>
         <label>${_s("Button link")}<input type="text" inputmode="url" autocapitalize="off" spellcheck="false" data-d="nle:s:link" value="${f("s:link", st.link)}" placeholder="https://…"></label></div>
-      <label>${_s("Picture: link (Drive, Canva) or idea")}<input type="text" data-d="nle:s:img" value="${f("s:img", st.img)}"></label></div>
+      ${nlPic("s", st.img)}</div>
 
     <div class="nl-blk"><div class="nl-h"><h3>3 · ${_s("What is coming")}</h3>${ok(S.nlDates.some(d => (val(`nle:d:${S.nlDates.indexOf(d)}:title`, d.title) || "").trim()) ? "x" : "")}</div>
       <p class="note nl-g">${_s("Save the dates and what people can prepare for, mentally and spiritually. Only the special highlights of the next 8 weeks, not everything.")}</p>
@@ -1697,7 +1781,7 @@ function dayMobile(){
       ${quickAdd("day", {placeholder:"Add a task for yourself", due:T})}</div>
     ${fold(_s("This week"), restWeek.length, list(restWeek, {noArea:true, noMeeting:true, noProject:true}))}
     ${fold(_s("Later or no date"), later.length, list(later, {noArea:true, noMeeting:true, noProject:true}))}
-    ${studioPanel(me)}${newsletterPanel(me, T)}${nlReviewPanel(me)}
+    ${studioPanel(me)}${newsletterPanel(me, T)}${mediaPanel(me)}${nlReviewPanel(me)}
     ${fold(_s("This Sunday") + (wk ? ": " + esc(wk.title) : ""), sunOpen.length + sunDone || (wk ? 1 : 0), `${wk ? `<p class="note" style="margin:0 0 8px">${esc(longDate(sun))} · ${_s("Memory verse")}: ${esc(wk.verse)}</p>` : ""}${sunOpen.length ? list(sunOpen, {owner:true, noArea:true}) : ""}${quickAdd("sun", {placeholder:"Add a Sunday prep task", pickOwner:true, owner:S.me, due:sun})}`)}
     ${fold(_s("Done today"), done.length, list(done, {noArea:true}))}`;
 }
@@ -1800,7 +1884,13 @@ const ACT = {
   expand({k}){ S.open[k] = !S.open[k]; },
   async mePanel({k}){ S.open.me = S.open.me === k ? "" : k; S.open.prioEdit = false; S.pwErr = ""; S.pwMsg = ""; S.pfErr = ""; S.pfMsg = ""; S.uErr = ""; S.uMsg = ""; S.aErr = ""; S.aMsg = ""; if (S.open.me === "aikey") { S.aiCfg = null; render(); await ACT.aiKeyLoad(); } if (S.open.me === "budget" && S.me) S.open["bud:dept:" + S.me] = true; if (S.open.me === "users") { S.users = null; render(); await ACT.usersLoad(); } },
   async usersLoad(){ try { S.users = await adminApi("/api/admin/users"); } catch (e) { if (e && e.skip) throw e; S.users = []; S.uErr = userErr(e); } },
-  async aiKeyLoad(){ try { S.aiCfg = await adminApi("/api/admin/ai"); } catch (e) { if (e && e.skip) throw e; S.aiCfg = { set:false }; S.aErr = userErr(e); } },
+  async aiKeyLoad(){ try { S.aiCfg = await adminApi("/api/admin/ai"); } catch (e) { if (e && e.skip) throw e; S.aiCfg = { set:false }; S.aErr = userErr(e); }
+    try { S.imgCfg = await adminApi("/api/admin/images"); } catch (e) { if (e && e.skip) throw e; S.imgCfg = { set:false }; } },
+  async imgKeySave(){ const el = document.getElementById("img-key"), key = el ? el.value.trim() : ""; S.iErr = ""; S.iMsg = "";
+    if (!key) { S.iErr = _s("Paste the key first."); return; } if (el) el.value = ""; S.iMsg = _s("Checking the key…"); render();
+    try { S.imgCfg = await adminApi("/api/admin/images", { method:"PUT", body: JSON.stringify({ key }) }); S.iMsg = S.imgCfg.checked ? _s("Saved and checked. Pictures are switched on.") : _s("Saved. OpenAI could not be reached to check it."); }
+    catch (e) { if (e && e.skip) throw e; S.iMsg = ""; S.iErr = e && e.code === "key_rejected" ? _s("OpenAI did not accept this key.") : e && e.code === "invalid_argument" ? _s("This does not look like an OpenAI key. It starts with sk-.") : userErr(e); } },
+  async imgKeyRemove({prev}){ if (prev !== "imgkey") { S.confirm = "imgkey"; return; } S.iErr = ""; try { S.imgCfg = await adminApi("/api/admin/images", { method:"DELETE" }); S.iMsg = _s("Key removed. Pictures are switched off."); } catch (e) { if (e && e.skip) throw e; S.iErr = userErr(e); } },
   async aiKeySave(){
     const el = document.getElementById("ai-key"), key = el ? el.value.trim() : ""; S.aErr = ""; S.aMsg = "";
     if (!key) { S.aErr = "Paste the key first."; return; }
@@ -2197,6 +2287,19 @@ const ACT = {
   async weekAdd({k}){ const title = String(val("wk:title", "")).trim().slice(0, 120), dim = val("wk:dim", ""); if (!isDate(k)) return;
     if (!title) { S.focus = "wk:title"; return; } if (!DIMS[dim]) { S.focus = "wk:dim"; return; }
     await S.db.doc("weeks/" + k).set({ date: k, series: "", title, subtitle: "", ask: "", text: "", verse: "", core: "", dim, idea: "", extras: [], readings: [], added: true }); delete S.d["wk:title"]; delete S.d["wk:dim"]; },
+  async mediaGen(){ const prompt = String(val("md:prompt", "")).trim(); if (prompt.length < 8) { S.mediaGen = { err: _s("Describe the picture in a sentence or two.") }; return; }
+    S.mediaGen = { busy: true }; render();
+    try { const m = await mediaApi("/api/media/generate", { method: "POST", body: JSON.stringify({ prompt, title: String(val("md:title", "")).trim(), tags: String(val("md:tags", "")).trim(), format: val("md:format", "square"), brand: !!val("md:brand", true) }) });
+      S.media = [m, ...(S.media || [])]; S.mediaGen = {}; delete S.d["md:prompt"]; delete S.d["md:title"]; }
+    catch (e) { if (e && e.skip) return; S.mediaGen = { err: mediaErr(e) }; } },
+  mediaTagAdd({k}){ const cur = String(val("md:tags", "")).split(",").map(x => x.trim()).filter(Boolean); if (!cur.includes(k)) cur.push(k); S.d["md:tags"] = cur.join(", "); },
+  mediaFilter({k}){ S.mediaTag = k || ""; },
+  async mediaDel({id, prev}){ if (prev !== "md:" + id) { S.confirm = "md:" + id; return; } await mediaApi("/api/media/" + encodeURIComponent(id), { method: "DELETE" }); S.media = (S.media || []).filter(m => m.id !== id); },
+  mediaUseIn({id, k}){ S.d["nle:" + k + ":img"] = "media:" + id; S.scrollTo = "nl-" + k; },
+  mediaPick({k}){ S.mediaPick = k; S.scrollTo = "media"; },
+  mediaPickOff(){ S.mediaPick = ""; },
+  mediaUse({id}){ const k = S.mediaPick; S.mediaPick = ""; if (k) { S.d["nle:" + k + ":img"] = "media:" + id; S.scrollTo = "nl-" + k; } },
+  mediaClear({k}){ S.d["nle:" + k + ":img"] = ""; },
   nlDateAdd(){ nlDatesRead(); S.nlDates.push({ date:"", title:"", text:"", link:"" }); S.focus = `nle:d:${S.nlDates.length - 1}:date`; },
   nlDateDel({k}){ nlDatesRead(); S.nlDates.splice(+k, 1); nlDatesClear(); },
   nlDateTake({k}){ const issue = nlIssue(today()); nlDatesRead(); const x = nlSuggest(issue).filter(x => !S.nlDates.some(d => d.date === x.date && String(d.title || "").toLowerCase() === x.title.toLowerCase()))[+k]; if (x && S.nlDates.length < 6) { S.nlDates.push({ date: x.date, title: x.title, text: x.text || "", link: "" }); S.nlDates.sort((a, b) => String(a.date).localeCompare(String(b.date))); nlDatesClear(); } },
@@ -2354,7 +2457,7 @@ function clearMtg(){ S.mtg = null; delete S.ai.mtg; for (const k of Object.keys(
 function setMe(id){ S.me = id; S.justDone = ""; S.open.req = false; S.open.prioEdit = false; S.grow = ""; S.open.growEdit = false; S.open.me = ""; S.open.roleEdit = false; delete S.ai.day; try { localStorage.setItem("hey.me", id); } catch (e) {} }
 async function run(name, arg){
   const prev = S.confirm; S.confirm = "";
-  if ((name !== "tab" && name !== "dismiss" && name !== "pickMe" && name !== "expand" && name !== "copy" && name !== "aiStop" && name !== "weekGo" && name !== "outlookOpen" && name !== "orgOpen" && name !== "growOpen" && name !== "mePanel" && name !== "pwSave" && name !== "logout" && name !== "profileSave" && name !== "usersLoad" && name !== "aiKeyLoad" && name !== "aiKeySave" && name !== "aiKeyRemove" && name !== "aiKeyTest" && name !== "userAdd" && name !== "userPw" && name !== "userPwOpen" && name !== "userToggle" && name !== "copyEl" && name !== "cweekGo" && name !== "aiScore") && (!S.db || !S.canWrite)) return;
+  if ((name !== "tab" && name !== "dismiss" && name !== "pickMe" && name !== "expand" && name !== "copy" && name !== "aiStop" && name !== "weekGo" && name !== "outlookOpen" && name !== "orgOpen" && name !== "growOpen" && name !== "mePanel" && name !== "pwSave" && name !== "logout" && name !== "profileSave" && name !== "usersLoad" && name !== "aiKeyLoad" && name !== "aiKeySave" && name !== "aiKeyRemove" && name !== "aiKeyTest" && name !== "imgKeySave" && name !== "imgKeyRemove" && name !== "userAdd" && name !== "userPw" && name !== "userPwOpen" && name !== "userToggle" && name !== "copyEl" && name !== "cweekGo" && name !== "aiScore") && (!S.db || !S.canWrite)) return;
   try { await ACT[name]({ ...arg, prev }); } catch (e) { if (!(e && e.skip)) fail(e); else return; }
   render();
 }
@@ -2369,6 +2472,7 @@ document.addEventListener("change", async ev => {
   const t = ev.target; if (!t.dataset) return;
   if ("me" in t.dataset) { setMe(t.value); render(); return; }
   if (t.dataset.file === "transcript") { await readTranscript(t.files && t.files[0]); return; }
+  if (t.dataset.file === "media") { await mediaFile(t.files && t.files[0]); t.value = ""; return; }
   if (t.dataset.d === "rq:neededBy" || t.dataset.d === "rq:to") { S.d[t.dataset.d] = t.value; render(); return; }
   if (t.dataset.d === "growWho") { S.grow = t.value; S.open.growEdit = false; render(); return; }
   if (t.dataset.d === "lang") { S.lang = +t.value; UIDE = S.lang === 0; document.documentElement.lang = UIDE ? "de" : "en"; for (const n of Object.keys(LOCF)) if (S.raw[n]) S[n] = locDocs(n, S.raw[n]); delete S.ai.week; try { localStorage.setItem("hey.lang", t.value); } catch (e) {} if (window.__HEY) fetch("/api/me", { method: "PATCH", headers: { "content-type": "application/json", "x-hey-client": "1" }, credentials: "same-origin", body: JSON.stringify({ lang: UIDE ? "de" : "en" }) }).catch(() => {}); render(); return; }
