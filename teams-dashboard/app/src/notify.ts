@@ -93,10 +93,13 @@ export async function onTaskAssigned(task: { id: string; title?: string; owner?:
 }
 
 /** Called after a notification ("notes" document) is created in the dashboard. */
+/** Only things someone has to act on reach the phone: tasks, requests, questions about a task, being asked to lead a project.
+ *  Everything else (celebrations, budget, support) stays a quiet note in "New for you". */
+export const PUSH_KINDS = new Set(["task", "request", "question", "project"]);
 export async function onNoteCreated(note: { to?: string; text?: string; kind?: string }) {
   if (!note.to) return;
   await trimNotes(note.to);
-  queuePush(note.to, String(note.text || "").slice(0, 300));
+  if (PUSH_KINDS.has(String(note.kind || ""))) queuePush(note.to, String(note.text || "").slice(0, 300));
 }
 
 export const push = new Hono<Env>();
