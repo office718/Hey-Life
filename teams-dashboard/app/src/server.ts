@@ -19,8 +19,9 @@ import { data } from "./data.ts";
 import { realtime } from "./realtime.ts";
 import { push } from "./notify.ts";
 import { ai, testClaude } from "./ai.ts";
+import { media } from "./media.ts";
 import { startJobs } from "./jobs.ts";
-import { aiKey, aiStatus, checkAnthropicKey, loadSettings, looksLikeAnthropicKey, removeAiKey, saveAiKey } from "./settings.ts";
+import { imageStatus, looksLikeOpenAIKey, checkOpenAIKey, saveImageKey, removeImageKey, aiKey, aiStatus, checkAnthropicKey, loadSettings, looksLikeAnthropicKey, removeAiKey, saveAiKey } from "./settings.ts";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const require = createRequire(import.meta.url);
@@ -100,6 +101,7 @@ app.route("/", data);
 app.route("/", realtime);
 app.route("/", push);
 app.route("/", ai);
+app.route("/", media);
 
 app.get("/api/me", c => { const u = c.get("user"); return c.json({ login: u.login, email: u.email, personId: u.person_id, role: u.role, lang: u.lang, canWrite: true }); });
 app.patch("/api/me", async c => {
@@ -171,6 +173,17 @@ app.put("/api/admin/ai", adminOnly, async c => {
   return c.json({ ...aiStatus(), checked: ok === true, test: await testClaude(key) });
 });
 app.post("/api/admin/ai/test", adminOnly, async c => c.json(aiKey() ? await testClaude(aiKey()) : { ok: false, code: "sampling_disabled" }));
+app.get("/api/admin/images", adminOnly, c => c.json(imageStatus()));
+app.put("/api/admin/images", adminOnly, async c => {
+  const b = await c.req.json().catch(() => ({}));
+  const key = String(b.key || "").trim();
+  if (!looksLikeOpenAIKey(key)) return c.json({ code: "invalid_argument" }, 400);
+  const ok = await checkOpenAIKey(key);
+  if (ok === false) return c.json({ code: "key_rejected" }, 400);
+  await saveImageKey(key, c.get("user").id);
+  return c.json({ ...imageStatus(), checked: ok === true });
+});
+app.delete("/api/admin/images", adminOnly, async c => { await removeImageKey(); return c.json(imageStatus()); });
 app.delete("/api/admin/ai", adminOnly, async c => { await removeAiKey(); return c.json(aiStatus()); });
 
 app.get("/", requireUser, c => {
