@@ -329,13 +329,14 @@ function nextDue(due, repeat, T){
   do {
     if (repeat === "daily") d = addDays(d, 1);
     else if (repeat === "weekly") d = addDays(d, 7);
+    else if (repeat === "yearly") { const x = parse(d); x.setFullYear(x.getFullYear() + 1); d = iso(x); }
     else { const x = parse(d); x.setMonth(x.getMonth()+1); d = iso(x); }
   } while (d <= T);
   return d;
 }
 const plural = (n, one, many) => n + " " + _s(n === 1 ? one : many);
-const REPEAT = {daily:"Every day", weekly:"Every week", monthly:"Every month"};
-const REPEAT_OPTS = [["","Does not repeat"],["daily","Every day"],["weekly","Every week"],["monthly","Every month"]];
+const REPEAT = {daily:"Every day", weekly:"Every week", monthly:"Every month", yearly:"Every year"};
+const REPEAT_OPTS = [["","Does not repeat"],["daily","Every day"],["weekly","Every week"],["monthly","Every month"],["yearly","Every year"]];
 const AREAS = ["General","Sunday","Groups","NextGen","Comms","Admin","Growth"];
 const DIMS = { follow:["Jesus folgen","Follow Jesus"], relate:["Beziehungen vertiefen","Deepen relationships"], serve:["Anderen dienen","Serve others"], share:["Glauben teilen","Share your faith"], give:["Großzügig investieren","Invest generously"] };
 // Communication palette (Kommunikationselemente, Dec 2026): one colour per dimension, Coral leads, Beige is the house ground.
