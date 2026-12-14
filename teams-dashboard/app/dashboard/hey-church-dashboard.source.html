@@ -795,7 +795,7 @@ function weekView(){
         ${w.ask ? `<dt>People ask</dt><dd>${esc(w.ask)}</dd>` : ""}${w.fast && w.fast.label ? `<dt>Fasting, Mon to Sat</dt><dd>${esc(w.fast.label)}: ${esc(w.fast.focus)}</dd>` : ""}</dl>
       ${w.idea ? `<details><summary>Creative idea for the preacher</summary><p style="margin:0">${esc(w.idea)}</p></details>` : ""}</div>
     ${w.cal || bdaysWeek(addDays(w.id, -6)).length ? `<div class="panel"><h3>This week in the year calendar</h3>${w.cal ? calBlock(w) : ""}${bdayPanel(addDays(w.id, -6), today(), true)}</div>` : ""}
-    <div class="panel"><h3>${_s("Slides for social media")}</h3>${slidesBlock(w.id, _s("Upload the PowerPoint of this Celebration here. Hami gets it on his page."))}</div>
+    <div class="panel"><h3>${_s("Slides for social media")}</h3>${slidesBlock(w.id, _s("Slides attached in Planning Center to the message item come in by themselves every hour. You can also upload them here. Hami gets them on his page."))}</div>
     ${pointsPanel(w)}
     ${q ? `<div class="panel"><h3>Questions for Hey Fam leaders</h3><p class="note">Leaders answer the first one themselves before they ask the group.</p>
       <ol class="qs">${q.group.map(x => `<li>${esc(x[L])}</li>`).join("")}</ol>
@@ -889,7 +889,13 @@ function aiKeyPanel(){
     ${S.imgCfg == null ? "" : `<p style="margin:0 0 10px"><strong>${S.imgCfg.set ? _s("Pictures are switched on") : _s("No key yet: pictures are switched off")}</strong>${S.imgCfg.set ? ` <span class="note">(${esc(S.imgCfg.hint)})</span>` : ""}</p>`}
     ${S.imgCfg && S.imgCfg.source === "server" ? "" : `<div class="add"><input id="img-key" type="password" autocomplete="off" spellcheck="false" placeholder="sk-…" aria-label="OpenAI API key" data-enter="@imgKeySave"><button class="btn primary" data-a="imgKeySave">${S.imgCfg && S.imgCfg.set ? _s("Replace key") : _s("Save key")}</button></div>`}
     ${S.imgCfg && S.imgCfg.set && S.imgCfg.source === "app" ? `<div class="btns" style="margin-top:6px"><button class="btn link danger" data-a="imgKeyRemove">${S.confirm === "imgkey" ? _s("Remove for good: pictures switch off") : _s("Remove key")}</button></div>` : ""}
-    ${S.iErr ? `<p class="note err" role="alert">${esc(S.iErr)}</p>` : ""}${S.iMsg ? `<p class="note" role="status">${esc(S.iMsg)}</p>` : ""}</div>`;
+    ${S.iErr ? `<p class="note err" role="alert">${esc(S.iErr)}</p>` : ""}${S.iMsg ? `<p class="note" role="status">${esc(S.iMsg)}</p>` : ""}
+    <h3 style="margin:22px 0 6px">Planning Center</h3>
+    <p class="note" style="margin:0 0 10px">${_s("Fetches the message slides of each Celebration from Planning Center Services every hour and puts them on Hami's board. Create a Personal Access Token at api.planningcenteronline.com (Application ID and Secret).")}</p>
+    ${S.pcoCfg == null ? "" : `<p style="margin:0 0 10px"><strong>${S.pcoCfg.set ? _s("Connected") : _s("Not connected yet")}</strong>${S.pcoCfg.set ? ` <span class="note">(${esc(S.pcoCfg.hint)})</span>` : ""}</p>`}
+    <div class="add"><input id="pco-id" type="text" autocomplete="off" spellcheck="false" placeholder="Application ID" aria-label="Application ID"><input id="pco-secret" type="password" autocomplete="off" spellcheck="false" placeholder="Secret" aria-label="Secret" data-enter="@pcoSave"><button class="btn primary" data-a="pcoSave">${S.pcoCfg && S.pcoCfg.set ? _s("Replace key") : _s("Save key")}</button></div>
+    ${S.pcoCfg && S.pcoCfg.set ? `<div class="btns" style="margin-top:6px"><button class="btn" data-a="pcoSync">${_s("Fetch slides now")}</button><button class="btn link danger" data-a="pcoRemove">${S.confirm === "pco" ? _s("Remove for good") : _s("Remove key")}</button></div>` : ""}
+    ${S.pErr ? `<p class="note err" role="alert">${esc(S.pErr)}</p>` : ""}${S.pMsg ? `<p class="note" role="status">${esc(S.pMsg)}</p>` : ""}</div>`;
 }
 const aiTestMsg = t => (t.code === "no_credit" ? "The key works, but the Anthropic account has no credit yet. Add credit at console.anthropic.com under Billing, then test again."
   : t.code === "key_rejected" ? "Anthropic did not accept this key. Copy it again from console.anthropic.com."
@@ -1154,7 +1160,7 @@ const fsize = n => n > 1048576 ? (n / 1048576).toFixed(1).replace(".", ",") + " 
 function slidesBlock(week, intro){
   slidesLoad(week); const fs = (S.files || {})[week], up = S.slidesUp && S.slidesUp.week === week ? S.slidesUp : null;
   return `<div class="slides">${intro ? `<p class="note" style="margin:0 0 8px">${intro}</p>` : ""}
-    ${fs == null ? `<p class="note">${_s("Loading…")}</p>` : fs.length ? `<ul class="nfl">${fs.map(f => `<li class="nf sl"><span><strong>${esc(f.name)}</strong> <span class="note">${esc(fsize(f.size))} · ${esc(ownerName(f.person) || "")} · ${esc(nice(iso(new Date(f.at))))}</span></span>
+    ${fs == null ? `<p class="note">${_s("Loading…")}</p>` : fs.length ? `<ul class="nfl">${fs.map(f => `<li class="nf sl"><span><strong>${esc(f.name)}</strong> <span class="note">${esc(fsize(f.size))} · ${f.source === "pco" ? _s("from Planning Center") : esc(ownerName(f.person) || "")} · ${esc(nice(iso(new Date(f.at))))}</span></span>
       <span class="btns" style="margin:0"><a class="btn primary" href="/api/files/${encodeURIComponent(f.id)}" download>${_s("Download")}</a>${canSlides() ? `<button class="btn link danger" data-a="slidesDel" data-id="${f.id}" data-k="${week}">${S.confirm === "sl:" + f.id ? _s("Delete for good") : "✕"}</button>` : ""}</span></li>`).join("")}</ul>`
       : `<p class="empty" style="padding-top:2px">${_s("No slides uploaded for this Sunday yet.")}</p>`}
     ${canSlides() ? `<label class="md-up">${_s("Upload the slides (PowerPoint, Keynote or PDF, up to 80 MB)")}<input type="file" data-file="slides" data-k="${week}" accept=".pptx,.ppt,.key,.pdf,.odp"></label>` : ""}
@@ -1942,7 +1948,17 @@ const ACT = {
   async mePanel({k}){ S.open.me = S.open.me === k ? "" : k; S.open.prioEdit = false; S.pwErr = ""; S.pwMsg = ""; S.pfErr = ""; S.pfMsg = ""; S.uErr = ""; S.uMsg = ""; S.aErr = ""; S.aMsg = ""; if (S.open.me === "aikey") { S.aiCfg = null; render(); await ACT.aiKeyLoad(); } if (S.open.me === "budget" && S.me) S.open["bud:dept:" + S.me] = true; if (S.open.me === "users") { S.users = null; render(); await ACT.usersLoad(); } },
   async usersLoad(){ try { S.users = await adminApi("/api/admin/users"); } catch (e) { if (e && e.skip) throw e; S.users = []; S.uErr = userErr(e); } },
   async aiKeyLoad(){ try { S.aiCfg = await adminApi("/api/admin/ai"); } catch (e) { if (e && e.skip) throw e; S.aiCfg = { set:false }; S.aErr = userErr(e); }
-    try { S.imgCfg = await adminApi("/api/admin/images"); } catch (e) { if (e && e.skip) throw e; S.imgCfg = { set:false }; } },
+    try { S.imgCfg = await adminApi("/api/admin/images"); } catch (e) { if (e && e.skip) throw e; S.imgCfg = { set:false }; }
+    try { S.pcoCfg = await adminApi("/api/admin/pco"); } catch (e) { if (e && e.skip) throw e; S.pcoCfg = { set:false }; } },
+  async pcoSave(){ const a = document.getElementById("pco-id"), b = document.getElementById("pco-secret"), appId = a ? a.value.trim() : "", secret = b ? b.value.trim() : ""; S.pErr = ""; S.pMsg = "";
+    if (!appId || !secret) { S.pErr = _s("Paste the Application ID and the Secret."); return; } if (b) b.value = ""; S.pMsg = _s("Checking the key…"); render();
+    try { S.pcoCfg = await adminApi("/api/admin/pco", { method:"PUT", body: JSON.stringify({ appId, secret }) }); if (a) a.value = ""; S.pMsg = S.pcoCfg.checked ? _s("Saved and checked. Tap “Fetch slides now” to try it.") : _s("Saved. Planning Center could not be reached to check it."); }
+    catch (e) { if (e && e.skip) throw e; S.pMsg = ""; S.pErr = e && e.code === "key_rejected" ? _s("Planning Center did not accept this key.") : e && e.code === "invalid_argument" ? _s("Check the Application ID and the Secret.") : userErr(e); } },
+  async pcoSync(){ S.pErr = ""; S.pMsg = _s("Fetching…"); render();
+    try { const r = await adminApi("/api/admin/pco/sync", { method:"POST" }); S.files = {};
+      S.pMsg = (r.added.length || r.updated.length) ? _s("New slides") + ": " + [...r.added, ...r.updated].join(", ") : plural(r.checked, "plan checked, no new slides.", "plans checked, no new slides."); }
+    catch (e) { if (e && e.skip) throw e; S.pMsg = ""; S.pErr = e && e.code === "key_rejected" ? _s("Planning Center did not accept this key.") : _s("That did not work. Please try again."); } },
+  async pcoRemove({prev}){ if (prev !== "pco") { S.confirm = "pco"; return; } S.pErr = ""; try { S.pcoCfg = await adminApi("/api/admin/pco", { method:"DELETE" }); S.pMsg = _s("Key removed."); } catch (e) { if (e && e.skip) throw e; S.pErr = userErr(e); } },
   async imgKeySave(){ const el = document.getElementById("img-key"), key = el ? el.value.trim() : ""; S.iErr = ""; S.iMsg = "";
     if (!key) { S.iErr = _s("Paste the key first."); return; } if (el) el.value = ""; S.iMsg = _s("Checking the key…"); render();
     try { S.imgCfg = await adminApi("/api/admin/images", { method:"PUT", body: JSON.stringify({ key }) }); S.iMsg = S.imgCfg.checked ? _s("Saved and checked. Pictures are switched on.") : _s("Saved. OpenAI could not be reached to check it."); }
@@ -2514,7 +2530,7 @@ function clearMtg(){ S.mtg = null; delete S.ai.mtg; for (const k of Object.keys(
 function setMe(id){ S.me = id; S.justDone = ""; S.open.req = false; S.open.prioEdit = false; S.grow = ""; S.open.growEdit = false; S.open.me = ""; S.open.roleEdit = false; delete S.ai.day; try { localStorage.setItem("hey.me", id); } catch (e) {} }
 async function run(name, arg){
   const prev = S.confirm; S.confirm = "";
-  if ((name !== "tab" && name !== "dismiss" && name !== "pickMe" && name !== "expand" && name !== "copy" && name !== "aiStop" && name !== "weekGo" && name !== "outlookOpen" && name !== "orgOpen" && name !== "growOpen" && name !== "mePanel" && name !== "pwSave" && name !== "logout" && name !== "profileSave" && name !== "usersLoad" && name !== "aiKeyLoad" && name !== "aiKeySave" && name !== "aiKeyRemove" && name !== "aiKeyTest" && name !== "imgKeySave" && name !== "imgKeyRemove" && name !== "userAdd" && name !== "userPw" && name !== "userPwOpen" && name !== "userToggle" && name !== "copyEl" && name !== "cweekGo" && name !== "aiScore") && (!S.db || !S.canWrite)) return;
+  if ((name !== "tab" && name !== "dismiss" && name !== "pickMe" && name !== "expand" && name !== "copy" && name !== "aiStop" && name !== "weekGo" && name !== "outlookOpen" && name !== "orgOpen" && name !== "growOpen" && name !== "mePanel" && name !== "pwSave" && name !== "logout" && name !== "profileSave" && name !== "usersLoad" && name !== "aiKeyLoad" && name !== "aiKeySave" && name !== "aiKeyRemove" && name !== "aiKeyTest" && name !== "imgKeySave" && name !== "pcoSave" && name !== "pcoSync" && name !== "pcoRemove" && name !== "imgKeyRemove" && name !== "userAdd" && name !== "userPw" && name !== "userPwOpen" && name !== "userToggle" && name !== "copyEl" && name !== "cweekGo" && name !== "aiScore") && (!S.db || !S.canWrite)) return;
   try { await ACT[name]({ ...arg, prev }); } catch (e) { if (!(e && e.skip)) fail(e); else return; }
   render();
 }

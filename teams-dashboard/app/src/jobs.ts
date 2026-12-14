@@ -5,6 +5,7 @@ import { cfg } from "./config.ts";
 import { q, one } from "./db.ts";
 import { changed } from "./realtime.ts";
 import { pushToPerson, addNote } from "./notify.ts";
+import { syncSlides } from "./pco.ts";
 
 const todayIso = () => new Intl.DateTimeFormat("sv-SE", { timeZone: cfg.tz }).format(new Date()); // YYYY-MM-DD
 
@@ -60,6 +61,8 @@ export async function morningBriefing() {
 }
 
 export function startJobs() {
+  // Sunday slides from Planning Center: every hour from 7:10 to 22:10.
+  cron.schedule("10 7-22 * * *", () => { syncSlides().then(r => { if (r.added.length || r.updated.length) console.log("pco slides", r); }).catch(e => console.error("pco slides", e?.message || e)); }, { timezone: cfg.tz });
   if (!cfg.briefingCron) return;
   cron.schedule(cfg.briefingCron, () => { morningBriefing().catch(e => console.error("briefing", e)); }, { timezone: cfg.tz });
 }

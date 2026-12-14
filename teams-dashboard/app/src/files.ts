@@ -21,13 +21,20 @@ async function canUpload(u: User) {
   const p = await one<{ studio: string }>("select data->>'studio' as studio from documents where collection = 'people' and id = $1", [u.person_id]);
   return !!p?.studio;
 }
-const row = (r: any) => ({ id: r.id, week: r.week, kind: r.kind, name: r.name, mime: r.mime, size: +r.size, person: r.person_id, at: new Date(r.created_at).getTime() });
+/** Social media hears that slides for a Sunday are there (or a new version). */
+export async function notifySlides(week: string, name: string, who: string, from: string, again: boolean) {
+  const [, m, d] = week.split("-");
+  const studio = await q<{ id: string }>("select id from documents where collection = 'people' and data->>'studio' = 'social'");
+  for (const p of studio) if (p.id !== from) await addNote({ to: p.id, kind: "request", from,
+    text: again ? `Neue Version der Folien für Sonntag ${d}.${m}. (${who}): ${name}` : `${who || "Jemand"} hat die Folien für Sonntag ${d}.${m}. bereitgestellt: ${name}` }).catch(e => console.error("files note", e));
+}
+const row = (r: any) => ({ id: r.id, week: r.week, kind: r.kind, name: r.name, mime: r.mime, size: +r.size, person: r.person_id, source: r.source || "upload", at: new Date(r.created_at).getTime() });
 
 files.get("/api/files", async c => {
   const wk = c.req.query("week") || "";
   const rows = isWeek(wk)
-    ? await q("select id, week, kind, name, mime, person_id, created_at, octet_length(bytes) as size from files where week = $1 order by created_at desc", [wk])
-    : await q("select id, week, kind, name, mime, person_id, created_at, octet_length(bytes) as size from files order by week desc, created_at desc limit 200");
+    ? await q("select id, week, kind, name, mime, person_id, source, created_at, octet_length(bytes) as size from files where week = $1 order by created_at desc", [wk])
+    : await q("select id, week, kind, name, mime, person_id, source, created_at, octet_length(bytes) as size from files order by week desc, created_at desc limit 200");
   return c.json(rows.map(row));
 });
 files.get("/api/files/:id", async c => {
@@ -45,11 +52,8 @@ files.post("/api/files", async c => {
   if (bytes.length > FILE_MAX) return c.json({ code: "too_large" }, 413);
   const id = randomBytes(12).toString("base64url");
   await q("insert into files (id, week, kind, name, mime, bytes, created_by, person_id) values ($1,$2,'slides',$3,$4,$5,$6,$7)", [id, week, name, EXT[ext], bytes, u.id, u.person_id]);
-  // social media hears that the slides are there
   const who = u.person_id ? (await one<{ name: string }>("select data->>'name' as name from documents where collection = 'people' and id = $1", [u.person_id]))?.name || "" : "";
-  const [y, m, d] = week.split("-");
-  const studio = await q<{ id: string }>("select id from documents where collection = 'people' and data->>'studio' = 'social'");
-  for (const p of studio) if (p.id !== u.person_id) await addNote({ to: p.id, kind: "request", from: u.person_id || "", text: `${who || "Jemand"} hat die Folien für Sonntag ${d}.${m}. hochgeladen: ${name}` }).catch(e => console.error("files note", e));
+  await notifySlides(week, name, who, u.person_id || "", false);
   return c.json(row({ id, week, kind: "slides", name, mime: EXT[ext], size: bytes.length, person_id: u.person_id, created_at: new Date() }));
 });
 files.delete("/api/files/:id", async c => {

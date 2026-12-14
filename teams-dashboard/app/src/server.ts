@@ -21,6 +21,7 @@ import { push } from "./notify.ts";
 import { ai, testClaude } from "./ai.ts";
 import { media } from "./media.ts";
 import { files, FILE_MAX } from "./files.ts";
+import { loadPco, pcoStatus, savePco, removePco, syncSlides } from "./pco.ts";
 import { startJobs } from "./jobs.ts";
 import { imageStatus, looksLikeOpenAIKey, checkOpenAIKey, saveImageKey, removeImageKey, aiKey, aiStatus, checkAnthropicKey, loadSettings, looksLikeAnthropicKey, removeAiKey, saveAiKey } from "./settings.ts";
 
@@ -189,6 +190,18 @@ app.put("/api/admin/images", adminOnly, async c => {
   return c.json({ ...imageStatus(), checked: ok === true });
 });
 app.delete("/api/admin/images", adminOnly, async c => { await removeImageKey(); return c.json(imageStatus()); });
+app.get("/api/admin/pco", adminOnly, c => c.json(pcoStatus()));
+app.put("/api/admin/pco", adminOnly, async c => {
+  const b = await c.req.json().catch(() => ({}));
+  const appId = String(b.appId || "").trim(), secret = String(b.secret || "").trim(), serviceType = String(b.serviceType || "").trim();
+  if (!/^[A-Za-z0-9]{8,200}$/.test(appId) || !/^[A-Za-z0-9_-]{8,300}$/.test(secret) || (serviceType && !/^\d+$/.test(serviceType))) return c.json({ code: "invalid_argument" }, 400);
+  const r = await fetch("https://api.planningcenteronline.com/services/v2/service_types?per_page=1", { headers: { Authorization: "Basic " + Buffer.from(appId + ":" + secret).toString("base64") }, signal: AbortSignal.timeout(15_000) }).catch(() => null);
+  if (r && (r.status === 401 || r.status === 403)) return c.json({ code: "key_rejected" }, 400);
+  await savePco({ appId, secret, serviceType }, c.get("user").id);
+  return c.json({ ...pcoStatus(), checked: !!r?.ok });
+});
+app.post("/api/admin/pco/sync", adminOnly, async c => { try { return c.json({ ok: true, ...(await syncSlides()) }); } catch (e: any) { return c.json({ ok: false, code: e?.code || "unavailable" }, 502); } });
+app.delete("/api/admin/pco", adminOnly, async c => { await removePco(); return c.json(pcoStatus()); });
 app.delete("/api/admin/ai", adminOnly, async c => { await removeAiKey(); return c.json(aiStatus()); });
 
 app.get("/", requireUser, c => {
@@ -198,5 +211,6 @@ app.get("/", requireUser, c => {
 
 await migrate();
 await loadSettings();
+await loadPco();
 startJobs();
 serve({ fetch: app.fetch, port: cfg.port }, i => console.log(`Hey Church team app on ${cfg.appUrl} (port ${i.port})`));
