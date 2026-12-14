@@ -91,6 +91,7 @@ body.mob .wk-nav{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 1
 body.mob .wk-title{font-size:1.9rem}
 body.mob .facts{grid-template-columns:1fr;gap:0}body.mob .facts dt{font-size:.8rem;font-weight:700;margin-top:10px}body.mob .facts dd{font-weight:500}
 body.mob .cols{display:block}
+.slides .sl{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}.slides a.btn{text-decoration:none;display:inline-flex;align-items:center}
 .bd .cal li.bd-today{background:var(--wash);border-radius:8px;padding:7px 8px;border-bottom:0}.bd .cal li.bd-today .cal-d{color:var(--late)}
 .upd{padding:8px 0;border-top:1px solid var(--line)}.upd:first-of-type{border-top:0}.upd-h{margin:0 0 4px}
 .md .row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.md label{display:block;font-weight:600;margin:0 0 10px}.md label input,.md label textarea,.md label select{width:100%;margin-top:4px}
@@ -794,6 +795,7 @@ function weekView(){
         ${w.ask ? `<dt>People ask</dt><dd>${esc(w.ask)}</dd>` : ""}${w.fast && w.fast.label ? `<dt>Fasting, Mon to Sat</dt><dd>${esc(w.fast.label)}: ${esc(w.fast.focus)}</dd>` : ""}</dl>
       ${w.idea ? `<details><summary>Creative idea for the preacher</summary><p style="margin:0">${esc(w.idea)}</p></details>` : ""}</div>
     ${w.cal || bdaysWeek(addDays(w.id, -6)).length ? `<div class="panel"><h3>This week in the year calendar</h3>${w.cal ? calBlock(w) : ""}${bdayPanel(addDays(w.id, -6), today(), true)}</div>` : ""}
+    <div class="panel"><h3>${_s("Slides for social media")}</h3>${slidesBlock(w.id, _s("Upload the PowerPoint of this Celebration here. Hami gets it on his page."))}</div>
     ${pointsPanel(w)}
     ${q ? `<div class="panel"><h3>Questions for Hey Fam leaders</h3><p class="note">Leaders answer the first one themselves before they ask the group.</p>
       <ol class="qs">${q.group.map(x => `<li>${esc(x[L])}</li>`).join("")}</ol>
@@ -1144,6 +1146,34 @@ const cstr = (x, n) => String(x ?? "").replace(/[ \t]+\n/g, "\n").trim().slice(0
 function studioWeek(){ const ws = [...S.weeks].sort((a,b) => a.id.localeCompare(b.id)); if (!ws.length) return null; const cur = currentWeek(); return weekOf(S.cweek) || cur || ws[0]; }
 function copyBox(id, text, rows){ return `<textarea class="ai-out" id="${id}" readonly rows="${rows}" style="min-height:0;margin-top:4px">${esc(text)}</textarea>`; }
 const copyBtn2 = (id, label) => `<button class="btn" data-a="copyEl" data-k="${id}">${S.copied === id ? "Copied" : label}</button>`;
+// ---------- Sunday slides: the preacher or Michi uploads the PowerPoint, social media downloads it ----------
+const canSlides = () => { const h = window.__HEY || {}, me = person(S.me); return h.role === "admin" || h.role === "staff" || !!(me && me.studio); };
+function slidesLoad(week){ S.files = S.files || {}; if (S.files[week] || (S.filesBusy || {})[week]) return; (S.filesBusy = S.filesBusy || {})[week] = true;
+  mediaApi("/api/files?week=" + week).then(x => { S.files[week] = x; }).catch(e => { if (!(e && e.skip)) S.files[week] = []; }).then(() => { delete S.filesBusy[week]; softRender(); }); }
+const fsize = n => n > 1048576 ? (n / 1048576).toFixed(1).replace(".", ",") + " MB" : Math.max(1, Math.round(n / 1024)) + " KB";
+function slidesBlock(week, intro){
+  slidesLoad(week); const fs = (S.files || {})[week], up = S.slidesUp && S.slidesUp.week === week ? S.slidesUp : null;
+  return `<div class="slides">${intro ? `<p class="note" style="margin:0 0 8px">${intro}</p>` : ""}
+    ${fs == null ? `<p class="note">${_s("Loading…")}</p>` : fs.length ? `<ul class="nfl">${fs.map(f => `<li class="nf sl"><span><strong>${esc(f.name)}</strong> <span class="note">${esc(fsize(f.size))} · ${esc(ownerName(f.person) || "")} · ${esc(nice(iso(new Date(f.at))))}</span></span>
+      <span class="btns" style="margin:0"><a class="btn primary" href="/api/files/${encodeURIComponent(f.id)}" download>${_s("Download")}</a>${canSlides() ? `<button class="btn link danger" data-a="slidesDel" data-id="${f.id}" data-k="${week}">${S.confirm === "sl:" + f.id ? _s("Delete for good") : "✕"}</button>` : ""}</span></li>`).join("")}</ul>`
+      : `<p class="empty" style="padding-top:2px">${_s("No slides uploaded for this Sunday yet.")}</p>`}
+    ${canSlides() ? `<label class="md-up">${_s("Upload the slides (PowerPoint, Keynote or PDF, up to 80 MB)")}<input type="file" data-file="slides" data-k="${week}" accept=".pptx,.ppt,.key,.pdf,.odp"></label>` : ""}
+    ${up ? `<p class="note${up.err ? " err" : ""}" role="status">${esc(up.msg)}</p>` : ""}</div>`;
+}
+async function slidesFile(f, week){
+  if (!f || !week) return;
+  const ext = f.name.split(".").pop().toLowerCase();
+  if (!["pptx", "ppt", "key", "pdf", "odp"].includes(ext)) { S.slidesUp = { week, err: true, msg: _s("Please choose a PowerPoint, Keynote or PDF file.") }; render(); return; }
+  if (f.size > 80 * 1048576) { S.slidesUp = { week, err: true, msg: _s("The file is larger than 80 MB. Save it as PDF or with smaller pictures.") }; render(); return; }
+  S.slidesUp = { week, msg: _s("Uploading…") + " " + fsize(f.size) }; render();
+  try {
+    const r = await fetch("/api/files?week=" + week + "&name=" + encodeURIComponent(f.name), { method: "POST", credentials: "same-origin", headers: { "content-type": "application/octet-stream", "x-hey-client": "1" }, body: f });
+    if (r.status === 401) { location.href = "/login"; return; }
+    const out = await r.json().catch(() => ({})); if (!r.ok) throw { code: out.code };
+    S.files = S.files || {}; S.files[week] = [out, ...(S.files[week] || [])]; S.slidesUp = { week, msg: _s("Uploaded. Social media has been notified.") };
+  } catch (e) { S.slidesUp = { week, err: true, msg: e && e.code === "too_large" ? _s("The file is larger than 80 MB. Save it as PDF or with smaller pictures.") : e && e.code === "forbidden" ? _s("Only staff and the media team can upload slides.") : _s("That did not work. Please try again.") }; }
+  render();
+}
 function studioPanel(me){
   const kind = me.studio; if (kind !== "social" && kind !== "youtube") return "";
   const w = studioWeek(); if (!w) return "";
@@ -1168,7 +1198,8 @@ function studioPanel(me){
     : a?.busy ? `<div class="btns"><button class="btn" data-a="aiStop" data-k="${key}">Stop</button></div><p class="note">Writing${social ? " this week's posts" : " the YouTube package"}. This can take a minute.</p>`
     : `<div class="btns w">${social ? sel("studio:n", [["3","3 posts"],["4","4 posts"],["5","5 posts"]], val("studio:n", "4"), "Number of posts") : ""}${sel("lang", [["0","Deutsch"],["1","English"]], String(S.lang), "Language")}
         <button class="btn signal" data-a="studioGen" data-k="${kind}">${doc ? (S.confirm === ck ? "Replace this week's drafts" : "Write again") : social ? "Draft this week's posts" : "Draft the YouTube package"}</button></div>${a?.err ? `<p class="note err">${esc(a.err)}</p>` : ""}`;
-  return `<div class="panel"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap"><h3>${social ? "Instagram" : "YouTube"}, week of ${esc(shortDate(w.id))}</h3>
+  const slidesHtml = `<div class="panel"><h3>${_s("Slides from Sunday")} ${esc(shortDate(w.id))}${w.title ? ` · ${esc(w.title)}` : ""}</h3>${slidesBlock(w.id, _s("The PowerPoint of the Celebration, for this week's posts."))}</div>`;
+  return slidesHtml + `<div class="panel"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap"><h3>${social ? "Instagram" : "YouTube"}, week of ${esc(shortDate(w.id))}</h3>
       <div class="btns" style="margin:0"><button class="btn link" style="min-height:0;padding:0 6px" data-a="cweekGo" data-k="-1"${i > 0 ? "" : " disabled"}>Previous week</button><button class="btn link" style="min-height:0;padding:0 6px" data-a="cweekGo" data-k="1"${i < ws.length - 1 ? "" : " disabled"}>Next week</button></div></div>
     <p class="note">Sunday: ${esc(w.title)}${DIMS[w.dim] ? ", " + DIMS[w.dim][S.lang] : ""}. ${w.verse ? ` Memory verse ${esc(w.verse)}.` : ""}</p>
     ${doc ? body : `<p class="empty">${social ? "No posts drafted for this week yet. Claude writes them from the week plan: hook, value, call to action, caption, Reel scripts and text for Canva." : "No YouTube package for this week yet. Claude writes title options, thumbnail ideas, the description, tags and Shorts ideas from the week plan."}</p>`}
@@ -2312,6 +2343,7 @@ const ACT = {
   async weekAdd({k}){ const title = String(val("wk:title", "")).trim().slice(0, 120), dim = val("wk:dim", ""); if (!isDate(k)) return;
     if (!title) { S.focus = "wk:title"; return; } if (!DIMS[dim]) { S.focus = "wk:dim"; return; }
     await S.db.doc("weeks/" + k).set({ date: k, series: "", title, subtitle: "", ask: "", text: "", verse: "", core: "", dim, idea: "", extras: [], readings: [], added: true }); delete S.d["wk:title"]; delete S.d["wk:dim"]; },
+  async slidesDel({id, k, prev}){ if (prev !== "sl:" + id) { S.confirm = "sl:" + id; return; } await mediaApi("/api/files/" + encodeURIComponent(id), { method: "DELETE" }); if (S.files && S.files[k]) S.files[k] = S.files[k].filter(f => f.id !== id); },
   async mediaGen(){ const prompt = String(val("md:prompt", "")).trim(); if (prompt.length < 8) { S.mediaGen = { err: _s("Describe the picture in a sentence or two.") }; return; }
     S.mediaGen = { busy: true }; render();
     try { const m = await mediaApi("/api/media/generate", { method: "POST", body: JSON.stringify({ prompt, title: String(val("md:title", "")).trim(), tags: String(val("md:tags", "")).trim(), format: val("md:format", "square"), brand: !!val("md:brand", true), dim: val("md:dim", "") }) });
@@ -2498,6 +2530,7 @@ document.addEventListener("change", async ev => {
   if ("me" in t.dataset) { setMe(t.value); render(); return; }
   if (t.dataset.file === "transcript") { await readTranscript(t.files && t.files[0]); return; }
   if (t.dataset.file === "media") { await mediaFile(t.files && t.files[0]); t.value = ""; return; }
+  if (t.dataset.file === "slides") { await slidesFile(t.files && t.files[0], t.dataset.k); t.value = ""; return; }
   if (t.dataset.d === "rq:neededBy" || t.dataset.d === "rq:to") { S.d[t.dataset.d] = t.value; render(); return; }
   if (t.dataset.d === "growWho") { S.grow = t.value; S.open.growEdit = false; render(); return; }
   if (t.dataset.d === "lang") { S.lang = +t.value; UIDE = S.lang === 0; document.documentElement.lang = UIDE ? "de" : "en"; for (const n of Object.keys(LOCF)) if (S.raw[n]) S[n] = locDocs(n, S.raw[n]); delete S.ai.week; try { localStorage.setItem("hey.lang", t.value); } catch (e) {} if (window.__HEY) fetch("/api/me", { method: "PATCH", headers: { "content-type": "application/json", "x-hey-client": "1" }, credentials: "same-origin", body: JSON.stringify({ lang: UIDE ? "de" : "en" }) }).catch(() => {}); render(); return; }
