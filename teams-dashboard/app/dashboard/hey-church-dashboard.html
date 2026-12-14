@@ -1055,7 +1055,9 @@ function doneBar(){
 }
 const ZONES = [["zoneAlone","I decide alone"],["zoneInform","I decide and inform"],["zoneAsk","I ask first"]];
 const STAGES = [["spotted","Spotted"],["talked","Conversation held"],["step","First step taken"],["serving","Serving"],["leading","Leading"]];
-const quarterOf = T => T.slice(0, 4) + "-Q" + (Math.floor((+T.slice(5, 7) - 1) / 3) + 1), qLabel = q => q.slice(5) + " " + q.slice(0, 4);
+// Planning looks ahead: from 1 December, priorities, the commitment, "what we stop" and the growth goal are set for the coming year.
+const planT = T => T.slice(5, 7) === "12" ? (+T.slice(0, 4) + 1) + "-01-01" : T, planYear = T => planT(T).slice(0, 4);
+const quarterOf = T => { T = planT(T); return T.slice(0, 4) + "-Q" + (Math.floor((+T.slice(5, 7) - 1) / 3) + 1); }, qLabel = q => q.slice(5) + " " + q.slice(0, 4);
 const prioOf = (p, T) => (((p.prio || {})[quarterOf(T)]) || []).filter(x => x && x.t);
 const meName = () => (person(S.me) || {}).name || _s("Someone");
 async function notify(to, kind, text){
@@ -1746,7 +1748,7 @@ function growView(){
     <div class="panel"><p class="note" style="margin:0">Identity statement</p>
       ${p.identity ? `<p class="goal" style="white-space:pre-wrap">${esc(p.identity)}</p>` : _t`<p class="empty" style="padding-top:2px">Not written yet. Five short questions lead you to it.</p>`}
       <div class="btns w" style="margin:0"><button class="btn${p.identity ? "" : " signal"}" data-a="growEdit" data-k="identity">${p.identity ? _s("Rework the identity statement") : _s("Find the identity statement")}</button></div>
-      <h3 style="margin-top:16px">Growth goal ${T.slice(0, 4)}</h3>
+      <h3 style="margin-top:16px">Growth goal ${planYear(T)}</h3>
       ${p.goal ? `<p style="font-weight:700;font-size:1.1rem;margin:4px 0 4px;max-width:48ch">${esc(p.goal)}</p><p class="note" style="margin:0 0 10px">${p.goalBy ? _s("By ") + esc(parse(p.goalBy).toLocaleDateString(LOC(), {day:"numeric", month:"long", year:"numeric"})) + ". " : ""}${esc(st || _s("In progress"))}.</p>` : _t`<p class="empty">No growth goal yet. Answer the six questions below, alone or in your next one-to-one.</p>`}
       ${p.why ? _t`<p class="note">Why</p><p style="margin:2px 0 10px;max-width:62ch;white-space:pre-wrap">${esc(p.why)}</p>` : ""}
       ${lines(p.strategy).length ? _t`<p class="note">How</p><ul class="rolelist">${lines(p.strategy).map(x => `<li>${esc(x)}</li>`).join("")}</ul>` : ""}
@@ -1814,7 +1816,7 @@ function growMobile(){
     ${who.length > 1 ? `<div class="chips" role="group" aria-label="Person">${who.map(x => `<button class="chip${x.id === p.id ? " on" : ""}" data-a="growOpen" data-id="${x.id}"${x.id === p.id ? ' aria-pressed="true"' : ""}>${esc(x.id === me.id ? _s(_s("Me")) : x.name)}</button>`).join("")}</div>` : ""}
     <div class="idc"><p class="idc-l">${_s(_s("Identity statement"))}</p>${p.identity ? `<p class="idc-t">${esc(p.identity)}</p>` : `<p class="idc-t" style="opacity:.75">${_s(_s("Not written yet. Five short questions lead you to it."))}</p>`}
       <button class="btn${p.identity ? "" : " signal"}" data-a="growEdit" data-k="identity">${p.identity ? _s(_s("Rework the identity statement")) : _s(_s("Find the identity statement"))}</button></div>
-    <div class="panel"><p class="mlbl">${_s(_s("Growth goal"))} ${T.slice(0, 4)}</p>
+    <div class="panel"><p class="mlbl">${_s(_s("Growth goal"))} ${planYear(T)}</p>
       ${p.goal ? `<p class="gl">${esc(p.goal)}</p><p class="note" style="margin:0">${p.goalBy ? esc(parse(p.goalBy).toLocaleDateString(LOC(), {day:"numeric", month:"short", year:"numeric"})) + " · " : ""}${esc(st || _s(_s("In progress")))}</p>` : `<p class="empty" style="padding-top:2px">${_s(_s("No growth goal yet."))}</p>`}
       ${steps.length ? _t`<div class="progress" role="img" aria-label="${done} / ${steps.length}"><i style="width:${Math.round(done / steps.length * 100)}%"></i></div><p class="note" style="margin:0 0 6px">${done} of ${steps.length} steps done</p>` : ""}
       ${open.length ? list(open, {noArea:true}) : ""}
