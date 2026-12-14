@@ -20,6 +20,7 @@ import { realtime } from "./realtime.ts";
 import { push } from "./notify.ts";
 import { ai, testClaude } from "./ai.ts";
 import { media } from "./media.ts";
+import { files, FILE_MAX } from "./files.ts";
 import { startJobs } from "./jobs.ts";
 import { imageStatus, looksLikeOpenAIKey, checkOpenAIKey, saveImageKey, removeImageKey, aiKey, aiStatus, checkAnthropicKey, loadSettings, looksLikeAnthropicKey, removeAiKey, saveAiKey } from "./settings.ts";
 
@@ -78,7 +79,10 @@ app.use("*", secureHeaders({
   },
   crossOriginEmbedderPolicy: false,
 }));
-app.use("/api/*", bodyLimit({ maxSize: 2 * 1024 * 1024, onError: c => c.json({ code: "too_large" }, 413) }));
+const smallBody = bodyLimit({ maxSize: 2 * 1024 * 1024, onError: c => c.json({ code: "too_large" }, 413) });
+const fileBody = bodyLimit({ maxSize: FILE_MAX, onError: c => c.json({ code: "too_large" }, 413) });
+// Sunday slides can be large; everything else stays small.
+app.use("/api/*", (c, next) => c.req.method === "POST" && c.req.path === "/api/files" ? fileBody(c, next) : smallBody(c, next));
 
 app.get("/health", async c => { await q("select 1"); return c.json({ ok: true }); });
 app.get("/fonts.css", c => c.body(FONT_CSS, 200, { "content-type": "text/css", "cache-control": "public, max-age=86400" }));
@@ -102,6 +106,7 @@ app.route("/", realtime);
 app.route("/", push);
 app.route("/", ai);
 app.route("/", media);
+app.route("/", files);
 
 app.get("/api/me", c => { const u = c.get("user"); return c.json({ login: u.login, email: u.email, personId: u.person_id, role: u.role, lang: u.lang, canWrite: true }); });
 app.patch("/api/me", async c => {
