@@ -1334,5 +1334,21 @@
 "Slides from Sunday": "Folien vom Sonntag",
 "The PowerPoint of the Celebration, for this week's posts.": "Die PowerPoint der Celebration, für die Posts dieser Woche.",
 "Slides for social media": "Folien für Social Media",
-"Upload the PowerPoint of this Celebration here. Hami gets it on his page.": "Lade hier die PowerPoint dieser Celebration hoch. Hami bekommt sie auf seiner Seite."
+"Upload the PowerPoint of this Celebration here. Hami gets it on his page.": "Lade hier die PowerPoint dieser Celebration hoch. Hami bekommt sie auf seiner Seite.",
+"Fetches the message slides of each Celebration from Planning Center Services every hour and puts them on Hami's board. Create a Personal Access Token at api.planningcenteronline.com (Application ID and Secret).": "Holt die Message-Folien jeder Celebration stündlich aus Planning Center Services und legt sie auf Hamis Board. Erstelle einen Personal Access Token auf api.planningcenteronline.com (Application ID und Secret).",
+"Connected": "Verbunden",
+"Not connected yet": "Noch nicht verbunden",
+"Fetch slides now": "Folien jetzt abrufen",
+"Paste the Application ID and the Secret.": "Füge die Application ID und das Secret ein.",
+"Saved and checked. Tap “Fetch slides now” to try it.": "Gespeichert und geprüft. Tippe auf „Folien jetzt abrufen“, um es auszuprobieren.",
+"Saved. Planning Center could not be reached to check it.": "Gespeichert. Planning Center war zum Prüfen nicht erreichbar.",
+"Planning Center did not accept this key.": "Planning Center hat diesen Schlüssel nicht angenommen.",
+"Check the Application ID and the Secret.": "Prüfe Application ID und Secret.",
+"Fetching…": "Wird abgerufen …",
+"New slides": "Neue Folien",
+"plan checked, no new slides.": "Plan geprüft, keine neuen Folien.",
+"plans checked, no new slides.": "Pläne geprüft, keine neuen Folien.",
+"Key removed.": "Schlüssel entfernt.",
+"from Planning Center": "aus Planning Center",
+"Slides attached in Planning Center to the message item come in by themselves every hour. You can also upload them here. Hami gets them on his page.": "Folien, die in Planning Center am Message-Punkt hängen, kommen stündlich von selbst. Du kannst sie auch hier hochladen. Hami bekommt sie auf seiner Seite."
 }
