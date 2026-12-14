@@ -91,6 +91,7 @@ body.mob .wk-nav{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 1
 body.mob .wk-title{font-size:1.9rem}
 body.mob .facts{grid-template-columns:1fr;gap:0}body.mob .facts dt{font-size:.8rem;font-weight:700;margin-top:10px}body.mob .facts dd{font-weight:500}
 body.mob .cols{display:block}
+.bd .cal li.bd-today{background:var(--wash);border-radius:8px;padding:7px 8px;border-bottom:0}.bd .cal li.bd-today .cal-d{color:var(--late)}
 .upd{padding:8px 0;border-top:1px solid var(--line)}.upd:first-of-type{border-top:0}.upd-h{margin:0 0 4px}
 .md .row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.md label{display:block;font-weight:600;margin:0 0 10px}.md label input,.md label textarea,.md label select{width:100%;margin-top:4px}
 .md-new summary{cursor:pointer;font-weight:700;margin:8px 0 10px}.md-chips{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}.md-chips .chip{min-height:34px;padding:4px 12px}
@@ -498,6 +499,17 @@ function aiBlock(key, asTextarea){
   return h;
 }
 
+// ---------- birthdays of leaders, shown only for the week (from Planning Center, in content/birthdays) ----------
+function bdaysWeek(mon){
+  const doc = S.content.find(x => x.id === "birthdays"), list = (doc && doc.list) || [], out = [];
+  for (let i = 0; i < 7; i++) { const d = addDays(mon, i), md = d.slice(5); for (const b of list) if (b.md === md) out.push({ ...b, date: d }); }
+  return out;
+}
+function bdayPanel(mon, T, compact){
+  const bs = bdaysWeek(mon); if (!bs.length) return "";
+  const rows = bs.map(b => `<li class="${b.date === T ? "bd-today" : ""}"><span class="cal-d">${b.date === T ? _s("Today") : esc(shortDate(b.date))}</span><span class="cal-t">${esc(b.name)}</span>${b.role ? `<span class="note">${esc(b.role)}</span>` : ""}</li>`).join("");
+  return compact ? `<p class="mlbl">${_s("Birthdays")}</p><ul>${rows}</ul>` : `<div class="panel bd"><h3>🎂 ${_s("Birthdays this week")}</h3><div class="cal"><ul>${rows}</ul></div><p class="note" style="margin:6px 0 0">${_s("A call, a message or a blessing.")}</p></div>`;
+}
 function dayView(){
   const T = today(), sun = sundayOf(T), mon = mondayOf(T), me = person(S.me);
   if (!S.people.length) return `<h1 class="hey">Hey there.</h1><p class="lede">No one is on the team list yet. Add the first person on the Team tab.</p>`;
@@ -517,7 +529,7 @@ function dayView(){
   const sunAll = S.tasks.filter(t => t.area === "Sunday");
   const sunOpen = openOf(sunAll, T).filter(t => !t.due || t.due <= sun), sunDone = sunAll.filter(t => doneSince(t, mon)).length;
   const total = sunOpen.length + sunDone, a = S.ai.day;
-  return `<p class="mission">Our mission: We help people follow Jesus.</p><h1 class="hey">Hey ${esc(me.name)}.</h1>${me.identity ? `<p class="ident">${esc(me.identity)}</p>` : `<p class="w" style="margin:-4px 0 16px"><button class="btn" data-a="identStart">Find my identity statement</button></p>`}${roleBlock(me)}<p class="lede">${lede} ${sunTxt}${S.rhythms.filter(r => nextOcc(r, T) === T).map(r => ` ${esc(r.name)} is today.`).join("")}${fresh ? ` Your team finished ${plural(fresh, "task", "tasks")} you haven't celebrated yet.` : ""}${(() => { const ls = S.projects.filter(x => x.leader === me.id && ["planning","running"].includes(x.status || "planning")).map(x => x.name); return ls.length ? ` You lead ${esc(ls.join(" and "))}.` : ""; })()}</p>${feedPanel(me)}
+  return `<p class="mission">Our mission: We help people follow Jesus.</p><h1 class="hey">Hey ${esc(me.name)}.</h1>${me.identity ? `<p class="ident">${esc(me.identity)}</p>` : `<p class="w" style="margin:-4px 0 16px"><button class="btn" data-a="identStart">Find my identity statement</button></p>`}${roleBlock(me)}<p class="lede">${lede} ${sunTxt}${S.rhythms.filter(r => nextOcc(r, T) === T).map(r => ` ${esc(r.name)} is today.`).join("")}${fresh ? ` Your team finished ${plural(fresh, "task", "tasks")} you haven't celebrated yet.` : ""}${(() => { const ls = S.projects.filter(x => x.leader === me.id && ["planning","running"].includes(x.status || "planning")).map(x => x.name); return ls.length ? ` You lead ${esc(ls.join(" and "))}.` : ""; })()}</p>${feedPanel(me)}${bdayPanel(mondayOf(today()), today())}
   <div class="cols"><div>
     ${requestsPanel(me, T)}${famCard(me, T)}
     <div class="panel">
@@ -781,7 +793,7 @@ function weekView(){
       <dl class="facts">${w.preacher ? `<dt>Preacher</dt><dd>${esc(w.preacher)}</dd>` : ""}${w.text ? `<dt>Bible text</dt><dd>${esc(w.text)}</dd>` : ""}${w.verse ? `<dt>Memory verse</dt><dd>${esc(w.verse)}</dd>` : ""}${w.core ? `<dt>Core message</dt><dd>${esc(w.core)}</dd>` : ""}
         ${w.ask ? `<dt>People ask</dt><dd>${esc(w.ask)}</dd>` : ""}${w.fast && w.fast.label ? `<dt>Fasting, Mon to Sat</dt><dd>${esc(w.fast.label)}: ${esc(w.fast.focus)}</dd>` : ""}</dl>
       ${w.idea ? `<details><summary>Creative idea for the preacher</summary><p style="margin:0">${esc(w.idea)}</p></details>` : ""}</div>
-    ${w.cal ? `<div class="panel"><h3>This week in the year calendar</h3>${calBlock(w)}</div>` : ""}
+    ${w.cal || bdaysWeek(addDays(w.id, -6)).length ? `<div class="panel"><h3>This week in the year calendar</h3>${w.cal ? calBlock(w) : ""}${bdayPanel(addDays(w.id, -6), today(), true)}</div>` : ""}
     ${pointsPanel(w)}
     ${q ? `<div class="panel"><h3>Questions for Hey Fam leaders</h3><p class="note">Leaders answer the first one themselves before they ask the group.</p>
       <ol class="qs">${q.group.map(x => `<li>${esc(x[L])}</li>`).join("")}</ol>
@@ -1787,7 +1799,7 @@ function dayMobile(){
   const focus = [...late, ...now], next = focus.length ? focus : week.slice(0, 3), restWeek = focus.length ? week : week.slice(3);
   const sunAll = S.tasks.filter(t => t.area === "Sunday"), sunOpen = openOf(sunAll, T).filter(t => !t.due || t.due <= sun), sunDone = sunAll.filter(t => doneSince(t, mon)).length;
   const wk = weekOf(sun), fold = (title, n, inner, open) => n ? `<details class="mfold"${open ? ' open=""' : ""}><summary><span>${title}</span><span class="n">${n}</span></summary><div class="mf-b">${inner}</div></details>` : "";
-  return `${feedPanel(me)}<div class="mstats"><div class="mstat${late.length ? " bad" : ""}"><b>${late.length}</b><span>${_s("Overdue")}</span></div><div class="mstat"><b>${now.length}</b><span>${_s("Today")}</span></div><div class="mstat"><b>${week.length}</b><span>${_s("This week")}</span></div></div>
+  return `${feedPanel(me)}${bdayPanel(mon, T)}<div class="mstats"><div class="mstat${late.length ? " bad" : ""}"><b>${late.length}</b><span>${_s("Overdue")}</span></div><div class="mstat"><b>${now.length}</b><span>${_s("Today")}</span></div><div class="mstat"><b>${week.length}</b><span>${_s("This week")}</span></div></div>
     ${requestsPanel(me, T)}${famCard(me, T)}
     <div class="panel"><p class="mlbl">${focus.length ? _s("Up next") : _s("Coming up this week")}</p>
       ${next.length ? list(next, {noArea:true, noMeeting:true, noProject:true}) : `<p class="empty">${_s("Nothing due. Add what you need to get done today.")}</p>`}
