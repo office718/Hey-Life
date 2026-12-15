@@ -91,6 +91,7 @@ body.mob .wk-nav{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 1
 body.mob .wk-title{font-size:1.9rem}
 body.mob .facts{grid-template-columns:1fr;gap:0}body.mob .facts dt{font-size:.8rem;font-weight:700;margin-top:10px}body.mob .facts dd{font-weight:500}
 body.mob .cols{display:block}
+.req-cta{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.req-cta .btn{margin:0}
 .slides .sl{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}.slides a.btn{text-decoration:none;display:inline-flex;align-items:center}
 .bd .cal li.bd-today{background:var(--wash);border-radius:8px;padding:7px 8px;border-bottom:0}.bd .cal li.bd-today .cal-d{color:var(--late)}
 .upd{padding:8px 0;border-top:1px solid var(--line)}.upd:first-of-type{border-top:0}.upd-h{margin:0 0 4px}
@@ -1389,6 +1390,7 @@ function newsletterPanel(me, T){
   const out = doc && doc.nl ? doc.nl : null, bx = "nlb-" + id;
   return `<div class="panel nl-board"><h3>Newsletter ${esc(nlMonth(issue))}</h3><p class="note">${_s("Goes out on")} ${esc(longDate(issue))} via Mailchimp. ${_s("Three blocks: 1 We celebrate, 2 Your next step, 3 What is coming.")}</p>
     <details${doc ? "" : ' open=""'}><summary>This month's steps</summary><ol class="qs">${steps}</ol>${hasTasks ? `<p class="note">The steps are on your list.</p>` : `<div class="btns w"><button class="btn" data-a="nlTasks">Put the steps on my list</button></div>`}</details>
+    <div class="btns w" style="margin:4px 0 8px"><button class="btn" data-a="nlAsk2" data-k="${issue}">${_s("Ask someone for content")}</button><span class="note" style="align-self:center;margin:0">${_s("Photos, a story, dates or links for this issue. Due by")} ${esc(nice(addDays(issue, -14)))}.</span></div>
     ${nlForm(doc, issue)}
     ${out && nlNew(out) ? `<details class="nl-mc"><summary>${_s("For Mailchimp: copy block by block")}</summary>${["celebrate", "step", "dates"].map((k, i) => { const t = nlBlockText(out, k); return t ? `<p class="mlbl" style="margin-top:10px">${i + 1}</p>${copyBox(bx + k, t, 6)}<div class="btns w">${copyBtn2(bx + k, _s("Copy block") + " " + (i + 1))}</div>` : ""; }).join("")}${copyBox(bx, nlText(out), 10)}<div class="btns w">${copyBtn2(bx, "Copy the newsletter")}</div></details>` : doc ? nlView(doc) : ""}
     ${flow}${S.sample ? `<details class="nl-ai"><summary>${_s("Let Claude write a first draft")}</summary>${gen}<p class="note">${_s("Claude fills the three blocks from requests, the year calendar, the sermons and the Lead Team decisions. Read every line before it goes out.")}</p><p class="note">Claude uses ${plural(reqs, "open request", "open requests")} to you, ${plural(prj, "project", "projects")} with a date before ${esc(shortDate(addDays(issue, 70)))}, the Lead Team decisions and highlights of the last five weeks, the sermons in the coming weeks and the year calendar.</p></details>` : ""}</div>`;
@@ -1538,7 +1540,7 @@ function reqPosts(r){ return (r.posts || []).map((p, n) => { const b = `rq-${r.i
     <div class="btns w">${copyBtn2(b + "-cap", "Copy caption")}${cv ? copyBtn2(b + "-cv", "Copy Canva text") : ""}</div></div>`; }).join(""); }
 function reqForm(me){
   const to = val("rq:to", ""), tp = person(to), nb = val("rq:neededBy", ""), short = isDate(nb) && daysBetween(today(), nb) < REQ_LEAD, a = S.ai.req, f = (k, label, ph) => `<label>${label}<input type="text" data-d="rq:${k}"${ph ? ` placeholder="${esc(ph)}"` : ""} value="${esc(val("rq:" + k, ""))}"></label>`;
-  return `<div class="panel form"><h3 style="margin-bottom:4px">Ask another department</h3><p class="note" style="margin:0 0 12px">Requests need at least two weeks' notice.</p>
+  return `<div class="panel form"><h3 style="margin-bottom:4px">${_s("Send a request")}</h3><p class="note" style="margin:0 0 12px">Requests need at least two weeks' notice.</p>
     <label>To${sel("rq:to", [["","Choose…"], ...people().filter(p => p.id !== me.id).map(p => [p.id, p.name + (p.role ? ", " + p.role : "")])], to, "To")}</label>
     <label>What do you need? One or two sentences are enough.<textarea data-d="rq:text" rows="3" placeholder="Kids event on 14 November, we need posts to invite families.">${esc(val("rq:text", ""))}</textarea></label>
     ${S.sample ? `<div class="btns" style="margin:0 0 12px">${a?.busy ? `<button class="btn" data-a="aiStop" data-k="req">Stop</button><span class="note" style="margin:0;align-self:center">Writing the brief…</span>` : `<button class="btn signal" data-a="reqBrief">Turn it into a brief</button>`}</div>${a?.err ? `<p class="note err">${esc(a.err)}</p>` : ""}` : ""}
@@ -1552,7 +1554,7 @@ function requestsPanel(me, T){
   const R = S.requests, inc = R.filter(r => r.to === me.id && r.status === "sent"), acc = R.filter(r => r.to === me.id && r.status === "accepted"), clash = R.filter(r => r.status === "clash" && (person(r.to) || {}).reports === me.id);
   const out = R.filter(r => r.from === me.id && (r.status !== "done" || (r.doneAt && daysBetween(r.doneAt, T) <= 14))).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
   const form = S.open.req ? reqForm(me) : "", boss = person(me.reports), bossName = boss && !boss.unit ? boss.name : "", who = id => esc(ownerName(id));
-  if (!inc.length && !acc.length && !clash.length && !out.length) return form || `<div class="btns w" style="margin:0 0 14px"><button class="btn" data-a="reqNew">Ask another department</button></div>`;
+  if (!inc.length && !acc.length && !clash.length && !out.length) return form || `<div class="panel req-cta w"><div><strong>${_s("Need something from someone?")}</strong><p class="note" style="margin:2px 0 0">${_s("Photos, information, a post or help: send a request to anyone on the team.")}</p></div><button class="btn primary" data-a="reqNew">${_s("Send a request")}</button></div>`;
   const incCard = r => `<div class="group">${reqHead(r, "From " + who(r.from))}${reqFacts(r)}
     <div class="add w" style="margin-top:0"><input type="date" data-d="ra:${r.id}:date" aria-label="Date you can deliver" value="${esc(val(`ra:${r.id}:date`, r.neededBy || ""))}"><button class="btn primary" data-a="reqAccept" data-id="${r.id}">Accept</button><button class="btn" data-a="reqPropose" data-id="${r.id}">Propose this date</button></div>
     <div class="add w"><input type="text" data-d="ra:${r.id}:why" placeholder="Reason, if you decline" aria-label="Reason" value="${esc(val(`ra:${r.id}:why`, ""))}"><button class="btn" data-a="reqDecline" data-id="${r.id}">Decline</button>${bossName ? `<button class="btn" data-a="reqClash" data-id="${r.id}">It clashes: ask ${esc(bossName)}</button>` : ""}</div></div>`;
@@ -1564,7 +1566,7 @@ function requestsPanel(me, T){
   const ST = r => r.status === "sent" ? `Waiting for ${who(r.to)}` : r.status === "proposed" ? `${who(r.to)} proposes ${esc(nice(r.proposedDate))}` : r.status === "accepted" ? `${who(r.to)} accepted, planned for ${r.plannedFor ? esc(nice(r.plannedFor)) : "no date"}` : r.status === "clash" ? `With ${esc(ownerName((person(r.to) || {}).reports))} to decide` : r.status === "declined" ? `Declined${r.reply ? ": " + esc(r.reply) : ""}` : `Done ${r.doneAt ? esc(nice(r.doneAt)) : ""}`;
   const outCard = r => `<div class="group">${reqHead(r, "To " + who(r.to))}<p class="note${r.status === "declined" ? " err" : ""}" style="margin:0 0 6px">${ST(r)}</p>
     <div class="btns w" style="margin-top:0">${r.status === "proposed" ? `<button class="btn primary" data-a="reqAgree" data-id="${r.id}">Agree to ${esc(nice(r.proposedDate))}</button>` : ""}${["sent","proposed"].includes(r.status) ? `<button class="btn link danger" data-a="reqWithdraw" data-id="${r.id}">${S.confirm === "rqw:" + r.id ? "Withdraw for good" : "Withdraw"}</button>` : ""}${["declined","done"].includes(r.status) ? `<button class="btn link" data-a="reqRemove" data-id="${r.id}">Remove from the list</button>` : ""}</div></div>`;
-  return `${form}<div class="panel"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap"><h3>Requests</h3>${S.open.req ? "" : `<button class="btn link w" style="min-height:0;padding:0" data-a="reqNew">Ask another department</button>`}</div>
+  return `${form}<div class="panel"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap"><h3>Requests</h3>${S.open.req ? "" : `<button class="btn primary w" data-a="reqNew">${_s("Send a request")}</button>`}</div>
     ${inc.length ? `<p class="note">For you, waiting for your answer</p>${inc.map(incCard).join("")}` : ""}
     ${clash.length ? `<p class="note">Needs your decision</p>${clash.map(bossCard).join("")}` : ""}
     ${acc.length ? `<p class="note">You accepted</p>${acc.map(accCard).join("")}` : ""}
@@ -2325,6 +2327,7 @@ const ACT = {
     await S.db.collection("spend").add({ owner: k, what, amount, date: isDate(date) ? date : today(), by: S.me || "", at: Date.now() }); delete S.d[`sp:${k}:what`]; delete S.d[`sp:${k}:amt`]; },
   async spendRemove({id}){ await S.db.doc("spend/" + id).delete(); },
   reqNew({id}){ for (const k of Object.keys(S.d)) if (k.startsWith("rq:")) delete S.d[k]; delete S.ai.req; if (id) S.d["rq:to"] = id; S.open.req = true; S.tab = "day"; S.focus = id ? "rq:text" : "rq:to"; window.scrollTo(0,0); },
+  nlAsk2({k}){ ACT.reqNew({}); S.d["rq:title"] = "Newsletter " + nlMonth(k); S.d["rq:event"] = "Newsletter " + nlMonth(k); S.d["rq:eventDate"] = k; S.d["rq:neededBy"] = addDays(k, -14) < today() ? addDays(today(), 3) : addDays(k, -14); S.d["rq:audience"] = "Gemeinde (Newsletter)"; S.focus = "rq:to"; },
   reqCancel(){ S.ai.req?.ctl?.abort(); S.open.req = false; for (const k of Object.keys(S.d)) if (k.startsWith("rq:")) delete S.d[k]; delete S.ai.req; },
   reqBrief(){ const text = String(val("rq:text", "")).trim(); if (!text) { S.focus = "rq:text"; return; } if (!S.sample) return;
     const tp = person(val("rq:to", "")), me = person(S.me) || {}, ctl = new AbortController(); S.ai.req = { busy:true, ctl };
