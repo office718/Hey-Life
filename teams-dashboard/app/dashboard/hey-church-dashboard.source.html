@@ -115,6 +115,10 @@ body.mob .cols{display:block}
 @media (max-width:700px){.nl-blk .row{grid-template-columns:1fr}.nl-date{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"d x" "t t" "l l" "k k"}}
 .nb{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 6px;margin-left:6px;border-radius:999px;background:var(--late);color:#fff;font:700 .75rem/1 var(--body,inherit);vertical-align:middle}
 .bnav button{position:relative}.bnav .nb{position:absolute;top:2px;left:calc(50% + 6px);margin:0}
+.livecard{border:2px solid var(--late);display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap}.livecard p{margin:0}.livecard.soon{border-color:var(--signal)}
+.livedot{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--late);margin-right:8px;vertical-align:middle;animation:livep 1.6s ease-in-out infinite}@keyframes livep{50%{opacity:.35}}@media (prefers-reduced-motion:reduce){.livedot{animation:none}}
+.livebar{display:flex;gap:10px 16px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin:10px 0 4px;padding:10px 12px;border-radius:12px;background:color-mix(in srgb,var(--late) 8%,transparent)}.livebar p{margin:0}.livebar .btns{margin:0}
+.agenda.cur{outline:3px solid var(--signal);outline-offset:6px;border-radius:6px}.agenda .here{float:right;margin-left:8px;min-height:0;padding:2px 8px}
 .feed{border:2px solid var(--late)}.feed-h{display:flex;justify-content:space-between;align-items:center;gap:12px}.feed-h h3{margin:0}
 .nfl{list-style:none;padding:0;margin:8px 0 0}.nf{padding:10px 0;border-top:1px solid var(--line)}.nf:first-child{border-top:0}
 .nf-t{margin:0;font-weight:600}.nf:not(.new) .nf-t{font-weight:400;color:var(--muted)}.nf-d{margin:2px 0 0}
@@ -391,7 +395,7 @@ const STATUS = [["healthy","Healthy"],["watch","Needs attention"],["struggling",
 
 let stored = "", storedLang = 0; try { stored = localStorage.getItem("hey.me") || ""; storedLang = +(localStorage.getItem("hey.lang") || 0); } catch (e) {}
 const S = { tab:"day", me:stored, db:null, sample:null, canWrite:true, state:"loading",
-  people:[], tasks:[], meetings:[], groups:[], weeks:[], metrics:[], rhythms:[], pulses:[], seen:[], stops:[], notes:[], content:[], projects:[], spend:[], requests:[], cweek:"", grow:"", week:"", lang:storedLang, raw:{}, loaded:{}, open:{}, d:{}, editing:"", mtg:null,
+  people:[], tasks:[], meetings:[], groups:[], weeks:[], metrics:[], rhythms:[], pulses:[], seen:[], stops:[], notes:[], content:[], projects:[], spend:[], requests:[], live:[], cweek:"", grow:"", week:"", lang:storedLang, raw:{}, loaded:{}, open:{}, d:{}, editing:"", mtg:null,
   ai:{}, confirm:"", error:"", focus:"", pending:false, copied:"", pfErr:"", pfMsg:"", users:null, uErr:"", uMsg:"" };
 UIDE = S.lang === 0; document.documentElement.lang = UIDE ? "de" : "en";
 
@@ -531,7 +535,7 @@ function dayView(){
   const sunAll = S.tasks.filter(t => t.area === "Sunday");
   const sunOpen = openOf(sunAll, T).filter(t => !t.due || t.due <= sun), sunDone = sunAll.filter(t => doneSince(t, mon)).length;
   const total = sunOpen.length + sunDone, a = S.ai.day;
-  return `<p class="mission">Our mission: We help people follow Jesus.</p><h1 class="hey">Hey ${esc(me.name)}.</h1>${me.identity ? `<p class="ident">${esc(me.identity)}</p>` : `<p class="w" style="margin:-4px 0 16px"><button class="btn" data-a="identStart">Find my identity statement</button></p>`}${roleBlock(me)}<p class="lede">${lede} ${sunTxt}${S.rhythms.filter(r => nextOcc(r, T) === T).map(r => ` ${esc(r.name)} is today.`).join("")}${fresh ? ` Your team finished ${plural(fresh, "task", "tasks")} you haven't celebrated yet.` : ""}${(() => { const ls = S.projects.filter(x => x.leader === me.id && ["planning","running"].includes(x.status || "planning")).map(x => x.name); return ls.length ? ` You lead ${esc(ls.join(" and "))}.` : ""; })()}</p>${feedPanel(me)}${bdayPanel(mondayOf(today()), today())}
+  return `${liveCard()}<p class="mission">Our mission: We help people follow Jesus.</p><h1 class="hey">Hey ${esc(me.name)}.</h1>${me.identity ? `<p class="ident">${esc(me.identity)}</p>` : `<p class="w" style="margin:-4px 0 16px"><button class="btn" data-a="identStart">Find my identity statement</button></p>`}${roleBlock(me)}<p class="lede">${lede} ${sunTxt}${S.rhythms.filter(r => nextOcc(r, T) === T).map(r => ` ${esc(r.name)} is today.`).join("")}${fresh ? ` Your team finished ${plural(fresh, "task", "tasks")} you haven't celebrated yet.` : ""}${(() => { const ls = S.projects.filter(x => x.leader === me.id && ["planning","running"].includes(x.status || "planning")).map(x => x.name); return ls.length ? ` You lead ${esc(ls.join(" and "))}.` : ""; })()}</p>${feedPanel(me)}${bdayPanel(mondayOf(today()), today())}
   <div class="cols"><div>
     ${requestsPanel(me, T)}${famCard(me, T)}
     <div class="panel">
@@ -596,19 +600,25 @@ function meetingsView(){
       <div class="fields"><input type="text" data-d="m:${r}:title" placeholder="What needs to happen" aria-label="Follow-up" value="${esc(val(`m:${r}:title`, ""))}">
         ${sel(`m:${r}:owner`, peopleOpts(), val(`m:${r}:owner`, ""), "Who")}
         <input type="date" data-d="m:${r}:due" aria-label="Due date" value="${esc(val(`m:${r}:due`, ""))}"></div></div>`).join("");
-    form = `<div class="panel"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap"><h3>${S.mtg.rid ? esc(val("m:title", "Meeting")) : "Record a meeting"}</h3><button class="btn link w" style="min-height:0;padding:0" data-a="mtgCancel">Close without saving</button></div><div class="form" style="margin-top:12px">
-      <div class="row"><label>Meeting<input type="text" data-d="m:title" placeholder="Weekly check-in" value="${esc(val("m:title", ""))}"></label>
-        <label>Date<input type="date" data-d="m:date" value="${esc(val("m:date", T))}"></label></div>
+    const L = liveOf(), host = !L || L.host === S.me;
+    const endBtn = !L ? `<button class="btn link w" style="min-height:0;padding:0" data-a="mtgCancel">Close without saving</button>`
+      : host ? `<button class="btn link w danger" style="min-height:0;padding:0" data-a="mtgCancel">${S.confirm === "lend" ? "End for everyone without saving" : "End without saving"}</button>`
+      : `<button class="btn link w" style="min-height:0;padding:0" data-a="liveLeave">Leave the meeting</button>`;
+    const bar = L ? `<div class="livebar"><p><span class="livedot"></span><strong>Live</strong> · ${host ? _s("You are leading.") : _s("Led by") + " " + esc(ownerName(L.host)) + "."} <span class="note">${_s("Everyone sees the same agenda and can write along.")}</span></p>
+      <div class="btns w">${host ? "" : `<button class="btn" data-a="liveFollowToggle" aria-pressed="${!!S.follow}">${S.follow ? "Following the leader: on" : "Following the leader: off"}</button><button class="btn" data-a="liveHost">Take over leading</button>`}</div></div>` : "";
+    form = `<div class="panel"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap"><h3>${S.mtg.rid ? esc(mv("m:title", "Meeting")) : "Record a meeting"}</h3>${endBtn}</div>${bar}<div class="form" style="margin-top:12px">
+      <div class="row"><label>Meeting<input type="text" data-d="m:title" placeholder="Weekly check-in" value="${esc(mv("m:title"))}"></label>
+        <label>Date<input type="date" data-d="m:date" value="${esc(val("m:date", L ? L.date : T))}"></label></div>
       ${agendaForm()}
       ${S.sample ? `<label>Transcript from Zoom or Teams (.vtt, .txt or .docx)<input type="file" data-file="transcript" accept=".vtt,.txt,.srt,.docx,text/vtt,text/plain"></label>
       ${S.mtg.ttext ? `<p class="note" style="margin:-4px 0 12px">${esc(S.mtg.tname)} is loaded, ${(n => n < 100 ? "under 100" : "about " + Math.round(n / 100) * 100)(S.mtg.ttext.split(/\s+/).length)} words. It is read once to find tasks and decisions and is not stored in the dashboard. <button class="btn link" style="min-height:0;padding:0 4px" data-a="mtgDropT">Remove it</button></p>` : ""}` : ""}
-      <label>${S.mtg.rid ? "Other notes" : "Notes"}<textarea data-d="m:notes" rows="${S.mtg.rid ? 3 : 6}" placeholder="${S.mtg.rid ? "Anything that came up outside the agenda." : "Type or paste what was decided. Rough notes are fine."}">${esc(val("m:notes", ""))}</textarea></label>
-      <label>Decisions, one per line<textarea data-d="m:decisions" rows="3" placeholder="What the group decided.">${esc(val("m:decisions", ""))}</textarea></label>
-      <div class="btns">${S.sample ? (a?.busy ? `<button class="btn" data-a="aiStop" data-k="mtg">Stop</button>` : `<button class="btn signal" data-a="mtgExtract">${S.mtg.ttext ? "Find tasks and decisions in the transcript" : S.mtg.rid ? "Turn our answers into tasks" : "Find tasks and decisions in the notes"}</button>`) : ""}
+      <label>${S.mtg.rid ? "Other notes" : "Notes"}<textarea data-d="m:notes" rows="${S.mtg.rid ? 3 : 6}" placeholder="${S.mtg.rid ? "Anything that came up outside the agenda." : "Type or paste what was decided. Rough notes are fine."}">${esc(mv("m:notes"))}</textarea></label>
+      <label>Decisions, one per line<textarea data-d="m:decisions" rows="3" placeholder="What the group decided.">${esc(mv("m:decisions"))}</textarea></label>
+      ${!host ? `<p class="note">${_s("Whoever leads turns the answers into tasks and saves the meeting. Take over leading if that should be you.")}</p>` : `<div class="btns">${S.sample ? (a?.busy ? `<button class="btn" data-a="aiStop" data-k="mtg">Stop</button>` : `<button class="btn signal" data-a="mtgExtract">${S.mtg.ttext ? "Find tasks and decisions in the transcript" : S.mtg.rid ? "Turn our answers into tasks" : "Find tasks and decisions in the notes"}</button>`) : ""}
         <button class="btn" data-a="mtgRow">Add a follow-up by hand</button></div>
       ${a?.busy ? `<p class="note">${esc(a.step || "Reading the notes…")}</p>` : ""}${a?.err ? `<p class="note err">${esc(a.err)}</p>` : ""}
       ${rows ? `<p class="note">Check each task, set who and when, then save. Each task appears on its owner's My day on its date. Where the meeting named no date, it is set to ${esc(nice(mtgDefaultDue()))}${S.mtg.rid ? ", the next meeting" : ", a week later"}. Unticked ones are left out.</p>${rows}` : ""}
-      <div class="btns"><button class="btn primary" data-a="mtgSave">Save meeting${S.mtg.rows.length ? " and follow-ups" : ""}</button><button class="btn" data-a="mtgCancel">Cancel</button></div>
+      <div class="btns"><button class="btn primary" data-a="mtgSave">${L ? "Save the meeting for everyone" : "Save meeting"}${S.mtg.rows.length ? " and follow-ups" : ""}</button>${L ? "" : `<button class="btn" data-a="mtgCancel">Cancel</button>`}</div>`}
     </div></div>`;
   }
   const cards = [...S.meetings].sort((a,b) => String(b.date).localeCompare(String(a.date)) || (b.createdAt||0) - (a.createdAt||0)).map(m => {
@@ -622,7 +632,7 @@ function meetingsView(){
       ${m.notes ? `<details><summary>Notes</summary><p class="ai-out" style="margin-top:0">${esc(m.notes)}</p></details>` : ""}
       <div class="btns w"><button class="btn link danger" data-a="mtgDelete" data-id="${m.id}">${S.confirm === ck ? "Delete for good (follow-ups stay)" : "Delete meeting"}</button></div></div>`;
   }).join("");
-  return `<h2>Meetings</h2><p class="sub">Every decision becomes a task with a name and a date, so the next meeting starts with what got done.</p>${S.mtg ? form + rhythmPanel() : rhythmPanel() + form}${cards || (S.mtg ? "" : `<p class="empty">No meetings recorded yet. Record your next check-in to turn its decisions into tasks.</p>`)}`;
+  return `<h2>Meetings</h2><p class="sub">Every decision becomes a task with a name and a date, so the next meeting starts with what got done.</p>${S.mtg && S.mtg.live ? "" : liveCard()}${S.mtg ? form + rhythmPanel() : rhythmPanel() + form}${cards || (S.mtg ? "" : `<p class="empty">No meetings recorded yet. Record your next check-in to turn its decisions into tasks.</p>`)}`;
 }
 
 // Hey Fam leaders: named in the system, one check-in a month with three focus points.
@@ -966,10 +976,57 @@ function orgChart(){
 }
 const agendaOf = r => lines(r.agenda).map(l => { const [t, q, b] = l.split("|").map(x => x.trim()); return { t, q: q || "", b: (b || "").toLowerCase() }; });
 const mtgRhythm = () => S.mtg && S.mtg.rid ? S.rhythms.find(x => x.id === S.mtg.rid) : null;
+/* ---------- live meetings: one shared agenda for everyone in the meeting ---------- */
+const LIVE_RIDS = ["leadteam", "one-to-one", "project"];
+const liveOpen = () => S.live.filter(l => l.status === "open" && Date.now() - (l.startedAt || 0) < 12 * 3600e3);
+const liveOf = () => S.mtg && S.mtg.live ? S.live.find(l => l.id === S.mtg.live) || null : null;
+const liveMatch = (rid, pid, prj) => liveOpen().find(l => l.rid === rid && (l.pid || "") === (pid || "") && (l.prj || "") === (prj || ""));
+const lfield = k => k === "m:notes" ? "notes" : k === "m:decisions" ? "decisions" : k === "m:title" ? "title" : /^m:a:\d+$/.test(k) ? "a" + k.slice(4) : "";
+/** A meeting field: what I am typing right now, else what the shared meeting says. */
+const mv = (k, def = "") => { const L = liveOf(), f = lfield(k); return val(k, L && f && L[f] != null ? L[f] : def); };
+const hhmm = ms => new Date(ms || Date.now()).toTimeString().slice(0, 5);
+function liveEnter(L){ S.ai.mtg?.ctl?.abort(); clearMtg(); S.mtg = { rows: [], rid: L.rid, pid: L.pid || "", prj: L.prj || "", live: L.id }; S.follow = L.host !== S.me; S.lastCur = -1; S.liveEnded = null; S.tab = "meetings"; window.scrollTo(0,0); }
+async function liveBegin(){
+  const m = S.mtg; if (!m || !LIVE_RIDS.includes(m.rid) || !S.canWrite || !S.me) return;
+  const L = liveMatch(m.rid, m.pid, m.prj); if (L) { liveEnter(L); softRender(); return; }
+  const doc = { rid: m.rid, pid: m.pid || "", prj: m.prj || "", title: String(val("m:title", "")).trim().slice(0, 200) || "Meeting", date: today(), host: S.me, status: "open", cur: 0, startedAt: Date.now() };
+  try { const ref = await S.db.collection("live").add(doc); if (S.mtg === m) { m.live = ref.id; S.follow = false; S.lastCur = 0; } }
+  catch (e) { /* no right to share this meeting (e.g. a leader opening the Lead Team agenda): it stays a meeting on this device */ }
+  softRender();
+}
+const lq = {};
+function liveQueue(k){ clearTimeout(lq[k]); lq[k] = setTimeout(() => liveSend(k), 600); }
+async function liveSend(k){ const id = S.mtg && S.mtg.live, f = lfield(k); if (!id || !f || !(k in S.d)) return;
+  try { await S.db.doc("live/" + id).update({ [f]: String(S.d[k]).slice(0, 20000) }); } catch (e) { if (e && e.code !== "not_found") fail(e); } }
+/** Drop my local copy of a field once the shared meeting has it, so other people's changes show again. */
+function liveTidy(){ const L = liveOf(); if (!L) return; const a = document.activeElement, fk = a && a.dataset ? a.dataset.d : "";
+  for (const k of Object.keys(S.d)) { const f = lfield(k); if (f && k !== fk && String(L[f] ?? "") === String(S.d[k])) delete S.d[k]; } }
+function liveFollow(){ const L = liveOf(); if (!L) { S.lastCur = -1; return; } const c = L.cur || 0;
+  if (!S.follow || S.tab !== "meetings" || c === S.lastCur) { if (!S.follow) S.lastCur = c; return; }
+  S.lastCur = c; const el = document.getElementById("ag-" + c); if (el && el.scrollIntoView) el.scrollIntoView({ block: "start", behavior: "smooth" }); }
+function liveCheck(){
+  if (S.joinLive && S.loaded.live && S.loaded.people) { S.joinLive = false; const ls = liveOpen(); if (ls.length === 1) liveEnter(ls[0]); else S.tab = "day"; }
+  if (!S.mtg || !S.mtg.live || !S.loaded.live) return; const L = liveOf();
+  if (L) S.mtg.liveSeen = true;
+  if ((L && L.status !== "open") || (!L && S.mtg.liveSeen)) { S.liveEnded = { title: L ? L.title : "", by: L ? L.endedBy : "", status: L ? L.status : "gone" }; clearMtg(); }
+}
+const liveMember = r => { const me = person(S.me); if (!me) return false; if (Array.isArray(r.members) && r.members.length) return r.members.includes(me.id);
+  const rx = n => new RegExp("\\b" + n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "\\b", "i"); // full name or first name
+  return [me.name, String(me.name).split(" ")[0]].some(n => n && rx(n).test(r.who || "")); };
+function liveCard(){
+  if (!S.me) return ""; const T = today(), L = liveOf(), out = [];
+  if (S.liveEnded) out.push(`<div class="panel livecard soon"><p>${S.liveEnded.status === "saved" ? `<strong>${esc(S.liveEnded.title || _s("The meeting"))}</strong> ${_s("was saved")}${S.liveEnded.by ? " (" + esc(ownerName(S.liveEnded.by)) + ")" : ""}. ${_s("You find it under Meetings.")}` : `<strong>${esc(S.liveEnded.title || _s("The meeting"))}</strong> ${_s("has ended.")}`}</p><button class="btn" data-a="liveEndedOk">OK</button></div>`);
+  if (L && S.tab !== "meetings") out.push(`<div class="panel livecard"><p><span class="livedot"></span>${_s("You are in")} <strong>${esc(L.title)}</strong>.</p><button class="btn primary" data-a="liveBack">Back to the meeting</button></div>`);
+  const ls = liveOpen().filter(l => !L || l.id !== L.id);
+  for (const l of ls) out.push(`<div class="panel livecard"><div><p><span class="livedot"></span><strong>${esc(l.title)}</strong> ${_s("is running now.")}</p><p class="note">Led by ${esc(ownerName(l.host))}. Started at ${esc(hhmm(l.startedAt))}.</p></div><button class="btn primary" data-a="liveJoin" data-id="${l.id}">Join</button></div>`);
+  if (!L && !ls.length) for (const r of S.rhythms.filter(r => LIVE_RIDS.includes(r.id) && nextOcc(r, T) === T && liveMember(r) && !S.meetings.some(m => m.rhythmId === r.id && m.date === T)))
+    out.push(`<div class="panel livecard soon"><p><strong>${esc(r.name)}</strong> ${_s("is today. Whoever starts it leads, the others join with one tap.")}</p><button class="btn signal" data-a="mtgNew" data-k="${esc(r.name)}" data-id="${r.id}">Start the meeting</button></div>`);
+  return out.join("");
+}
 function mtgDefaultDue(){ const T = today(), d = isDate(val("m:date", T)) ? val("m:date", T) : T, r = mtgRhythm(), from = addDays(d < T ? T : d, 1); return r && r.every !== "person" && r.every !== "project" ? nextOcc(r, from) : addDays(d < T ? T : d, r && r.every === "person" ? 30 : 7); }
 function mtgText(){
-  const r = mtgRhythm(), other = String(val("m:notes", "")).trim(); if (!r) return other;
-  const parts = agendaOf(r).map((it, i) => { const a = String(val(`m:a:${i}`, "")).trim(); return a ? `${i+1}. ${it.t}${it.q ? "\n" + it.q : ""}\n${a}` : ""; }).filter(Boolean);
+  const r = mtgRhythm(), other = String(mv("m:notes")).trim(); if (!r) return other;
+  const parts = agendaOf(r).map((it, i) => { const a = String(mv(`m:a:${i}`)).trim(); return a ? `${i+1}. ${it.t}${it.q ? "\n" + it.q : ""}\n${a}` : ""; }).filter(Boolean);
   if (other) parts.push("Other notes\n" + other);
   return parts.join("\n\n");
 }
@@ -1012,8 +1069,9 @@ function agendaBlock(b, r, T){
 }
 function agendaForm(){
   const r = mtgRhythm(); if (!r) return ""; const T = today();
-  return `${r.goal ? `<div class="role" style="margin:0 0 4px"><p><strong>The win of this meeting:</strong> ${esc(r.goal)}</p></div>` : ""}` + agendaOf(r).map((it, i) => `<div class="agenda"><h3>${i+1}. ${esc(it.t)}</h3>
-    ${it.q ? `<p class="aq">${esc(it.q)}</p>` : ""}${agendaBlock(it.b, r, T)}<textarea data-d="m:a:${i}" rows="3" aria-label="Our answer: ${esc(it.t)}" placeholder="Our answer">${esc(val(`m:a:${i}`, ""))}</textarea></div>`).join("");
+  const L = liveOf(), cur = L ? L.cur || 0 : -1, lead = L && L.host === S.me, n = agendaOf(r).length;
+  return `${r.goal ? `<div class="role" style="margin:0 0 4px"><p><strong>The win of this meeting:</strong> ${esc(r.goal)}</p></div>` : ""}` + agendaOf(r).map((it, i) => `<div class="agenda${i === cur ? " cur" : ""}" id="ag-${i}">${lead && i !== cur ? `<button class="btn here" data-a="liveCur" data-k="${i}">We are here</button>` : ""}<h3>${i+1}. ${esc(it.t)}</h3>
+    ${it.q ? `<p class="aq">${esc(it.q)}</p>` : ""}${agendaBlock(it.b, r, T)}<textarea data-d="m:a:${i}" rows="3" aria-label="Our answer: ${esc(it.t)}" placeholder="Our answer">${esc(mv(`m:a:${i}`))}</textarea>${lead && i === cur && i + 1 < n ? `<div class="btns" style="margin-top:6px"><button class="btn" data-a="liveCur" data-k="${i + 1}">Next item</button></div>` : ""}</div>`).join("");
 }
 function rhythmPanel(){
   const T = today(), rs = S.rhythms.map(r => ({...r, next: nextOcc(r, T) || "9999"})).sort((a,b) => a.next.localeCompare(b.next));
@@ -1076,7 +1134,7 @@ function feedPanel(me){
   if (!all.length) return "";
   const row = n => { const t = n.taskId ? S.tasks.find(x => x.id === n.taskId) : null, mineOpen = t && t.owner === S.me && !isDone(t, today()), asking = S.open.ask === n.id;
     return `<li class="nf${unreadNote(n) ? " new" : ""}"><p class="nf-t">${esc(n.text)}</p><p class="note nf-d">${esc(nice(iso(new Date(n.at || Date.now()))))}${t && t.due && !isDone(t, today()) ? ` · ${_s("Due")} ${esc(nice(t.due))}` : ""}</p>
-      ${unreadNote(n) ? `<div class="nf-b">${mineOpen ? `<button class="btn primary" data-a="noteSeen" data-id="${n.id}">${_s("Got it")}</button><button class="btn" data-a="noteDone" data-id="${n.id}">${_s("Done")}</button>${n.from && person(n.from) ? `<button class="btn" data-a="noteAskOpen" data-id="${n.id}" aria-expanded="${asking}">${_s("Ask back")}</button>` : ""}` : `<button class="btn" data-a="noteRead" data-id="${n.id}">OK</button>`}</div>` : ""}
+      ${unreadNote(n) ? `<div class="nf-b">${n.kind === "meeting" && liveOpen().length ? `<button class="btn primary" data-a="liveFromNote" data-id="${n.id}">${_s("Join")}</button><button class="btn" data-a="noteRead" data-id="${n.id}">OK</button>` : mineOpen ? `<button class="btn primary" data-a="noteSeen" data-id="${n.id}">${_s("Got it")}</button><button class="btn" data-a="noteDone" data-id="${n.id}">${_s("Done")}</button>${n.from && person(n.from) ? `<button class="btn" data-a="noteAskOpen" data-id="${n.id}" aria-expanded="${asking}">${_s("Ask back")}</button>` : ""}` : `<button class="btn" data-a="noteRead" data-id="${n.id}">OK</button>`}</div>` : ""}
       ${asking ? `<div class="add" style="margin-top:8px"><input type="text" data-d="ask:${n.id}" data-enter="@noteAsk:${n.id}" placeholder="${esc(_s("Your question to") + " " + ownerName(n.from))}" aria-label="${esc(_s("Your question"))}"><button class="btn primary" data-a="noteAsk" data-id="${n.id}">${_s("Send")}</button></div>` : ""}</li>`; };
   return `<div class="panel feed" id="feed"><div class="feed-h"><h3>${_s("New for you")} ${nbadge(fresh.length)}</h3>${fresh.length > 1 ? `<button class="btn link" data-a="notesAllRead">${_s("Mark all as read")}</button>` : ""}</div>
     ${fresh.length ? `<ul class="nfl">${fresh.map(row).join("")}</ul>` : `<p class="note" style="margin:6px 0 0">${_s("All caught up.")}</p>`}
@@ -1766,6 +1824,7 @@ function growView(){
 }
 const mobQ = window.matchMedia ? window.matchMedia("(max-width: 700px)") : { matches: false };
 const MOB = () => !!mobQ.matches;
+if (location.hash === "#live") { S.joinLive = true; S.tab = "day"; try { history.replaceState(null, "", location.pathname); } catch (e) {} }
 if (location.hash === "#neu") { S.tab = "day"; S.scrollTo = "feed"; try { history.replaceState(null, "", location.pathname); } catch (e) {} }
 if (mobQ.addEventListener) mobQ.addEventListener("change", () => { if (S.tab === "more" && !MOB()) S.tab = "day"; render(); });
 const ICON = {
@@ -1840,7 +1899,7 @@ function dayMobile(){
   const focus = [...late, ...now], next = focus.length ? focus : week.slice(0, 3), restWeek = focus.length ? week : week.slice(3);
   const sunAll = S.tasks.filter(t => t.area === "Sunday"), sunOpen = openOf(sunAll, T).filter(t => !t.due || t.due <= sun), sunDone = sunAll.filter(t => doneSince(t, mon)).length;
   const wk = weekOf(sun), fold = (title, n, inner, open) => n ? `<details class="mfold"${open ? ' open=""' : ""}><summary><span>${title}</span><span class="n">${n}</span></summary><div class="mf-b">${inner}</div></details>` : "";
-  return `${feedPanel(me)}${bdayPanel(mon, T)}<div class="mstats"><div class="mstat${late.length ? " bad" : ""}"><b>${late.length}</b><span>${_s("Overdue")}</span></div><div class="mstat"><b>${now.length}</b><span>${_s("Today")}</span></div><div class="mstat"><b>${week.length}</b><span>${_s("This week")}</span></div></div>
+  return `${liveCard()}${feedPanel(me)}${bdayPanel(mon, T)}<div class="mstats"><div class="mstat${late.length ? " bad" : ""}"><b>${late.length}</b><span>${_s("Overdue")}</span></div><div class="mstat"><b>${now.length}</b><span>${_s("Today")}</span></div><div class="mstat"><b>${week.length}</b><span>${_s("This week")}</span></div></div>
     ${requestsPanel(me, T)}${famCard(me, T)}
     <div class="panel"><p class="mlbl">${focus.length ? _s("Up next") : _s("Coming up this week")}</p>
       ${next.length ? list(next, {noArea:true, noMeeting:true, noProject:true}) : `<p class="empty">${_s("Nothing due. Add what you need to get done today.")}</p>`}
@@ -1879,7 +1938,7 @@ function pwEyes(root){
   }
 }
 function render(){
-  S.pending = false;
+  S.pending = false; liveCheck(); liveTidy();
   const act = document.activeElement, fk = S.focus || (act && app.contains(act) && act.dataset ? act.dataset.d : ""), keep = !S.focus && fk;
   let s0, s1; if (keep) { try { s0 = act.selectionStart; s1 = act.selectionEnd; } catch (e) {} }
   S.focus = "";
@@ -1903,6 +1962,7 @@ function render(){
     ${!S.canWrite ? `<p class="note" style="margin:0 0 20px">You can view this dashboard but not change it. Ask its owner for Contributor access.</p>` : ""}${body}${doneBar()}</main>`;
   pwEyes(app); appBadge();
   if (S.scrollTo){ const el = document.getElementById(S.scrollTo); S.scrollTo = ""; if (el && el.scrollIntoView) el.scrollIntoView({block:"start"}); }
+  liveFollow();
   if (fk){ const el = app.querySelector(`[data-d="${fk}"]`); if (el){ el.focus({preventScroll: !!keep}); if (keep && s0 != null) { try { el.setSelectionRange(s0, s1); } catch (e) {} } } }
 }
 const typing = () => { const a = document.activeElement; return !!a && app.contains(a) && (a.tagName === "TEXTAREA" || (a.tagName === "INPUT" && a.type !== "checkbox")); };
@@ -2191,7 +2251,7 @@ const ACT = {
   roleCancel(){ S.open.roleEdit = false; },
   async roleSave(){ const me = person(S.me); if (!me) return; const g = (k, f) => String(val(k, me[f] || "")).trim();
     const k = f => locKey("people", f); await S.db.doc("people/" + me.id).update({ [k("summary")]: g("r:summary", "summary"), [k("duties")]: g("r:duties", "duties"), [k("wins")]: g("r:wins", "wins"), [k("zoneAlone")]: g("r:zoneAlone", "zoneAlone"), [k("zoneInform")]: g("r:zoneInform", "zoneInform"), [k("zoneAsk")]: g("r:zoneAsk", "zoneAsk") }); S.open.roleEdit = false; S.open.me = "role"; },
-  mtgNew({k, id, prev}){ const ck = "mn:" + (id || ""); if (mtgBusy() && prev !== ck) { S.confirm = ck; return; } S.ai.mtg?.ctl?.abort(); clearMtg(); S.mtg = { rows: [], rid: id || "" }; delete S.ai.mtg; if (k) S.d["m:title"] = k; S.focus = id && lines((S.rhythms.find(x => x.id === id) || {}).agenda).length ? "m:a:0" : k ? "m:notes" : "m:title"; window.scrollTo(0,0); },
+  mtgNew({k, id, prev}){ const ck = "mn:" + (id || ""); if (mtgBusy() && prev !== ck) { S.confirm = ck; return; } S.ai.mtg?.ctl?.abort(); clearMtg(); S.mtg = { rows: [], rid: id || "" }; delete S.ai.mtg; if (k) S.d["m:title"] = k; S.focus = id && lines((S.rhythms.find(x => x.id === id) || {}).agenda).length ? "m:a:0" : k ? "m:notes" : "m:title"; S.tab = "meetings"; window.scrollTo(0,0); liveBegin(); },
   async rhythmSave({id}){ const r = S.rhythms.find(x => x.id === id); if (!r) return;
     await S.db.doc("rhythms/" + id).update({ [locKey("rhythms", "goal")]: String(val(`ra:${id}:goal`, r.goal || "")).trim(), [locKey("rhythms", "agenda")]: String(val(`ra:${id}:agenda`, r.agenda || "")).trim() });
     delete S.d[`ra:${id}:goal`]; delete S.d[`ra:${id}:agenda`]; S.open["ra:" + id] = false; },
@@ -2235,7 +2295,7 @@ const ACT = {
       if (support && support !== (p.support || "")) { const boss = person(p.reports); if (boss && !boss.unit) await notify(boss.id, "support", `${p.name} asks for support: ${support}`); } }
     for (const x of Object.keys(S.d)) if (x.startsWith("gr:")) delete S.d[x]; S.ai.ident?.ctl?.abort(); delete S.ai.ident; S.open.growEdit = false; },
   oneToOne({id, prev}){ const p = person(id), me = person(S.me); if (!p) return; if (S.mtg && S.mtg.pid === id) { S.tab = "meetings"; window.scrollTo(0,0); return; } if (mtgBusy() && prev !== "mo:" + id) { S.confirm = "mo:" + id; return; } S.ai.mtg?.ctl?.abort(); clearMtg();
-    S.mtg = { rows: [], rid: "one-to-one", pid: id }; S.d["m:title"] = "One-to-one: " + (me && me.id !== id ? me.name + " and " : "") + p.name; S.tab = "meetings"; window.scrollTo(0,0); },
+    S.mtg = { rows: [], rid: "one-to-one", pid: id }; S.d["m:title"] = "One-to-one: " + (me && me.id !== id ? me.name + " and " : "") + p.name; S.tab = "meetings"; window.scrollTo(0,0); liveBegin(); },
   prioEdit(){ for (const k of Object.keys(S.d)) if (k.startsWith("pr:")) delete S.d[k]; S.open.prioEdit = true; S.open.me = "prio"; S.focus = "pr:0"; },
   prioCancel(){ S.open.prioEdit = false; },
   async prioSave(){ const me = person(S.me); if (!me) return; const T = today(), old = prioOf(me, T);
@@ -2289,7 +2349,7 @@ const ACT = {
       try { await S.db.doc("content/" + id).set({ kind, week: w.id, ...data, by: S.me || "", at: Date.now() }); S.ai[key] = { busy:false }; } catch (e) { S.ai[key] = { busy:false }; fail(e); }
     }).catch(e => aiFail(key, e)).then(softRender); },
   projMeeting({id}){ const x = S.projects.find(p => p.id === id); if (!x) return; S.ai.mtg?.ctl?.abort(); clearMtg();
-    S.mtg = { rows: [], rid: "project", prj: id }; S.d["m:title"] = "Project meeting: " + x.name; S.tab = "meetings"; window.scrollTo(0,0); },
+    S.mtg = { rows: [], rid: "project", prj: id }; S.d["m:title"] = "Project meeting: " + x.name; S.tab = "meetings"; window.scrollTo(0,0); liveBegin(); },
   async projAdd(){ const name = String(val("np3:name", "")).trim().slice(0, 80); if (!name) { S.focus = "np3:name"; return; }
     const date = val("np3:date", ""), leader = val("np3:leader", ""), src = S.projects.find(x => x.id === val("np3:copy", "")), bud = parseEur(val("np3:budget", ""));
     const ref = S.db.collection("projects").doc();
@@ -2429,7 +2489,17 @@ const ACT = {
     const mine = [[-14, `Newsletter ${m}: Inhalte und Anfragen beisammen`], [-11, `Newsletter ${m}: Entwurf mit Claude schreiben und prüfen`], [-3, `Newsletter ${m}: in Mailchimp bauen, Testmail, für Sonntag planen`], [0, `Newsletter ${m}: geht heute raus, kurz prüfen`]];
     for (const [o, t] of mine) { const d = addDays(issue, o); if (d >= T) await S.db.collection("tasks").add({ ...newTask({ title: t, owner: me.id, due: d }), nl: issue }); }
     const ad = addDays(issue, -7); if (ap && ad >= T) { await S.db.collection("tasks").add({ ...newTask({ title: `Newsletter ${m} freigeben`, owner: ap.id, due: ad, note: `${me.name} schickt dir den Entwurf zur Freigabe.` }), nl: issue }); await notify(ap.id, "task", `New task: Newsletter ${m} freigeben (${shortDate(ad)})`); } },
-  mtgCancel(){ S.ai.mtg?.ctl?.abort(); clearMtg(); },
+  async mtgCancel({prev}){ const L = liveOf();
+    if (L && L.host === S.me) { if (prev !== "lend") { S.confirm = "lend"; return; } await S.db.doc("live/" + L.id).update({ status: "cancelled", endedBy: S.me || "" }).catch(() => {}); }
+    S.ai.mtg?.ctl?.abort(); clearMtg(); },
+  liveJoin({id}){ const L = S.live.find(l => l.id === id); if (L) liveEnter(L); },
+  liveBack(){ S.tab = "meetings"; S.lastCur = -1; window.scrollTo(0,0); },
+  liveLeave(){ S.ai.mtg?.ctl?.abort(); clearMtg(); S.tab = "day"; },
+  liveFollowToggle(){ S.follow = !S.follow; S.lastCur = -1; },
+  async liveHost(){ const L = liveOf(); if (!L) return; S.follow = false; await S.db.doc("live/" + L.id).update({ host: S.me }); },
+  async liveCur({k}){ const L = liveOf(); if (!L) return; await S.db.doc("live/" + L.id).update({ cur: +k }); },
+  liveEndedOk(){ S.liveEnded = null; },
+  async liveFromNote({id}){ const ls = liveOpen(); if (ls.length) liveEnter(ls[0]); await S.db.doc("notes/" + id).update({ read: true }).catch(() => {}); },
   mtgRow(){ const r = "r" + Date.now().toString(36); S.mtg.rows.push(r); S.d[`m:${r}:due`] = mtgDefaultDue(); S.focus = `m:${r}:title`; },
   mtgDropT(){ S.mtg.tname = ""; S.mtg.ttext = ""; },
   mtgExtract(){
@@ -2464,12 +2534,13 @@ const ACT = {
     })().catch(e => { if (S.mtg === mtg) aiFail("mtg", e); }).then(() => (S.mtg === mtg ? render() : softRender()));
   },
   async mtgSave(){
-    const T = today(), date = val("m:date", T), title = String(val("m:title", "")).trim() || "Meeting on " + (isDate(date) ? nice(date) : nice(T));
+    const T = today(), date = val("m:date", (liveOf() || {}).date || T), title = String(mv("m:title")).trim() || "Meeting on " + (isDate(date) ? nice(date) : nice(T));
     const rows = S.mtg.rows.filter(r => val(`m:${r}:keep`, true) && String(val(`m:${r}:title`, "")).trim());
     const ref = S.db.collection("meetings").doc();
-    await ref.set({ title, date: isDate(date) ? date : T, notes: mtgText().slice(0, 50000), decisions: String(val("m:decisions", "")).trim().slice(0, 20000), rhythmId: S.mtg.rid || "", personId: S.mtg.pid || "", projectId: S.mtg.prj || "", createdAt: Date.now() });
+    await ref.set({ title, date: isDate(date) ? date : T, notes: mtgText().slice(0, 50000), decisions: String(mv("m:decisions")).trim().slice(0, 20000), rhythmId: S.mtg.rid || "", personId: S.mtg.pid || "", projectId: S.mtg.prj || "", createdAt: Date.now() });
     for (const r of rows) { const tt = String(val(`m:${r}:title`, "")).trim(), ow = val(`m:${r}:owner`, "");
       await S.db.collection("tasks").add(newTask({ title: tt, owner: ow, due: val(`m:${r}:due`, ""), meetingId: ref.id, projectId: S.mtg.prj || "" })); }
+    if (S.mtg.live) await S.db.doc("live/" + S.mtg.live).update({ status: "saved", meetingId: ref.id, endedBy: S.me || "" }).catch(() => {});
     S.ai.mtg?.ctl?.abort(); clearMtg();
   },
   async mtgDelete({id, prev}){ const ck = "mtg:" + id; if (prev !== ck) { S.confirm = ck; return; } await S.db.doc("meetings/" + id).delete(); },
@@ -2529,7 +2600,7 @@ async function readTranscript(f){
   } catch (e) { if (S.mtg !== mtg) return; S.ai.mtg = { err: (e && e.msg) || "That file couldn't be read. Upload a .vtt, .txt or .docx transcript." }; }
   render();
 }
-function mtgBusy(){ return !!S.mtg && (S.mtg.rows.length > 0 || !!S.mtg.ttext || Object.keys(S.d).some(k => k.startsWith("m:") && k !== "m:title" && k !== "m:date" && String(S.d[k] ?? "").trim())); }
+function mtgBusy(){ return !!S.mtg && !S.mtg.live && (S.mtg.rows.length > 0 || !!S.mtg.ttext || Object.keys(S.d).some(k => k.startsWith("m:") && k !== "m:title" && k !== "m:date" && String(S.d[k] ?? "").trim())); }
 const oneLabel = id => S.confirm === "mo:" + id ? "Discard the open meeting and start" : "Start one-to-one";
 function clearMtg(){ S.mtg = null; delete S.ai.mtg; for (const k of Object.keys(S.d)) if (k.startsWith("m:")) delete S.d[k]; }
 function setMe(id){ S.me = id; S.justDone = ""; S.open.req = false; S.open.prioEdit = false; S.grow = ""; S.open.growEdit = false; S.open.me = ""; S.open.roleEdit = false; delete S.ai.day; try { localStorage.setItem("hey.me", id); } catch (e) {} }
@@ -2545,7 +2616,11 @@ document.addEventListener("keydown", ev => {
   const t = ev.target; if (ev.key !== "Enter" || !t.dataset || !t.dataset.enter) return;
   ev.preventDefault(); const v = t.dataset.enter; if (v[0] === "@") { const [nm, arg] = v.slice(1).split(":"); run(nm, arg ? { id: arg } : {}); } else run("add", { k: v });
 });
-document.addEventListener("input", ev => { const t = ev.target; if (t.dataset && t.dataset.d) S.d[t.dataset.d] = t.type === "checkbox" ? t.checked : t.value; });
+document.addEventListener("input", ev => { const t = ev.target; if (t.dataset && t.dataset.d) { S.d[t.dataset.d] = t.type === "checkbox" ? t.checked : t.value; if (S.mtg && S.mtg.live && lfield(t.dataset.d)) liveQueue(t.dataset.d); } });
+document.addEventListener("focusout", ev => { const k = ev.target && ev.target.dataset && ev.target.dataset.d; if (k && S.mtg && S.mtg.live && lfield(k) && k in S.d) { clearTimeout(lq[k]); liveSend(k); } });
+// whoever leads moves the shared "we are here" marker by clicking into an agenda item
+document.addEventListener("focusin", ev => { const k = ev.target && ev.target.dataset && ev.target.dataset.d, L = liveOf(), m = k && /^m:a:(\d+)$/.exec(k);
+  if (L && m && L.host === S.me && +m[1] !== (L.cur || 0)) S.db.doc("live/" + L.id).update({ cur: +m[1] }).catch(() => {}); });
 document.addEventListener("change", async ev => {
   const t = ev.target; if (!t.dataset) return;
   if ("me" in t.dataset) { setMe(t.value); render(); return; }
@@ -2593,10 +2668,13 @@ async function boot(){
     S.sample = (p, o) => sample(pre + p, o); S.sample.json = (p, o) => sample.json(pre + p, o); } else S.sample = sample;
   if (user) { try { if ((await user.can("data.write")) === false) S.canWrite = false; } catch (e) {} }
   if (!db) { S.state = "nodb"; render(); return; }
-  for (const name of ["people","tasks","meetings","groups","weeks","metrics","rhythms","pulses","seen","stops","notes","content","projects","spend","requests"]){
+  const COLS = ["people","tasks","meetings","groups","weeks","metrics","rhythms","pulses","seen","stops","notes","content","projects","spend","requests","live"];
+  for (const name of COLS){
     db.collection(name).onSnapshot(snap => {
       S.raw[name] = snap.docs.map(d => ({ ...d.data(), id: d.id })); S[name] = locDocs(name, S.raw[name]); S.loaded[name] = true;
-      if (Object.keys(S.loaded).length === 15) S.state = "ready";
+      if (Object.keys(S.loaded).length === COLS.length) S.state = "ready";
+      // a shared meeting that was saved or ended closes for everyone at once, even mid-sentence
+      if (name === "live" && S.mtg && S.mtg.live && S.mtg.liveSeen) { const L = S.live.find(l => l.id === S.mtg.live); if (!L || L.status !== "open") { render(); return; } }
       softRender();
     }, e => { if (S.state === "loading") S.state = "nodb"; else S.error = "Live updates stopped. Reload the page to reconnect."; softRender(); });
   }

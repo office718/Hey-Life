@@ -6,7 +6,7 @@ import { audit } from "./audit.ts";
 import { q, one } from "./db.ts";
 import { COLLECTIONS, context, filterRead, checkWrite, type Doc } from "./access.ts";
 import { changed } from "./realtime.ts";
-import { onNoteCreated, onTaskAssigned } from "./notify.ts";
+import { onNoteCreated, onTaskAssigned, onLiveStarted } from "./notify.ts";
 
 export const data = new Hono<Env>();
 const known = new Set<string>(COLLECTIONS);
@@ -61,6 +61,7 @@ async function doWrite(user: User, op: "create" | "set" | "update" | "delete", c
   }
   changed(col);
   if (col === "notes" && op === "create") onNoteCreated(clean(after)).catch(e => console.error("notify", e));
+  if (col === "live" && op === "create" && after) onLiveStarted({ ...clean(after), id }).catch(e => console.error("live", e));
   if (newOwner && after) onTaskAssigned({ id, title: after.title, owner: newOwner, due: after.due }, ctx.me).catch(e => console.error("assign", e));
   return { ok: true, id };
 }
