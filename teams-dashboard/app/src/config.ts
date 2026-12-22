@@ -22,5 +22,10 @@ export const cfg = {
   aiPerUserPer10Min: num(env.AI_LIMIT_PER_10_MIN, 40),
 
   briefingCron: env.BRIEFING_DAILY_CRON || "30 7 * * 1-6",
+  // Remote MCP server (/mcp): redirect URIs a client may register, and token lifetimes.
+  mcpRedirectUris: (env.MCP_REDIRECT_URIS || "https://claude.ai/api/mcp/auth_callback").split(",").map(s => s.trim()).filter(Boolean),
+  mcpAccessMinutes: num(env.MCP_ACCESS_TOKEN_MINUTES, 60),
+  mcpRefreshDays: num(env.MCP_REFRESH_TOKEN_DAYS, 30),
+
   notesKeepPerPerson: num(env.NOTIFICATIONS_KEEP_PER_PERSON, 30),
 };

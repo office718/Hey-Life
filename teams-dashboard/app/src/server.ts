@@ -16,6 +16,8 @@ import { migrate } from "./migrate.ts";
 import { auth, endOtherSessions, limited, requireUser, requireClientHeader, type Env, type User } from "./auth.ts";
 import { fillerHash, hashPassword, MIN_PASSWORD_LENGTH, verifyPassword } from "./password.ts";
 import { data } from "./data.ts";
+import { oauth } from "./oauth.ts";
+import { mcp } from "./mcp.ts";
 import { realtime } from "./realtime.ts";
 import { push } from "./notify.ts";
 import { ai, testClaude } from "./ai.ts";
@@ -101,6 +103,8 @@ app.get("/login", c => c.html(readFileSync(join(root, "public", "login.html"), "
 app.use("/*", serveStatic({ root: "./public", rewriteRequestPath: p => p }));
 
 app.route("/", auth);
+app.route("/", oauth);
+app.route("/", mcp);
 app.use("/api/*", requireUser, requireClientHeader);
 app.route("/", data);
 app.route("/", realtime);
