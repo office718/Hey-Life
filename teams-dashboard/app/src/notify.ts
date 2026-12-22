@@ -58,7 +58,7 @@ export function queuePush(personId: string, text: string) {
   w.texts.push(text); waiting.set(personId, w);
   if (w.timer) return;
   const flush = async () => {
-    const quiet = quietFor(); if (quiet) { w.timer = setTimeout(flush, quiet * 60_000); return; }
+    const quiet = quietFor(); if (quiet) { w.timer = setTimeout(flush, quiet * 60_000); w.timer.unref?.(); return; }
     waiting.delete(personId);
     const u = await one<{ lang: string }>("select lang from users where person_id = $1 and not disabled limit 1", [personId]);
     const en = u?.lang === "en", n = w.texts.length;
@@ -66,6 +66,7 @@ export function queuePush(personId: string, text: string) {
     await pushToPerson(personId, "Hey Church", body.slice(0, 300), "/#neu").catch(e => console.error("push", e));
   };
   w.timer = setTimeout(flush, 60_000);
+  w.timer.unref?.(); // never keeps a process (or a test run) alive on its own
 }
 
 const newId = () => { const a = "abcdefghijklmnopqrstuvwxyz0123456789", b = randomBytes(20); let s = ""; for (const x of b) s += a[x % 36]; return s; };

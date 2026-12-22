@@ -61,7 +61,7 @@ $("f").onsubmit = async ev => {
   ev.preventDefault(); $("b").disabled = true; m.textContent = "";
   try {
     const r = await fetch("/api/auth/login", { method: "POST", headers: { "content-type": "application/json", "x-hey-client": "1" }, body: JSON.stringify({ login: $("id").value, password: $("pw").value }) });
-    if (r.ok) { location.href = "/"; return; }
+    if (r.ok) { const n = new URLSearchParams(location.search).get("next") || ""; location.href = /^\/oauth\/authorize\?[^\\]*$/.test(n) ? n : "/"; return; }
     const o = await r.json().catch(() => ({}));
     m.textContent = o.code === "rate_limited" ? T[lang].busy : T[lang].bad;
   } catch (e) { m.textContent = T[lang].fail; }

@@ -15,6 +15,7 @@ People: Victor (Lead Pastor, admin), Michi (Pastor of Operations, admin), Moses 
 - Server: Hono on Node 26, TypeScript run by tsx. Postgres table `documents (collection, id, data jsonb)`. Collections are listed in `src/access.ts`.
 - Live updates: SSE `/api/stream` sends the collection name; the bridge refetches it. One process only (for more, use Postgres LISTEN/NOTIFY).
 - Every mutating `/api` call needs the header `x-hey-client: 1` (CSRF) and a session cookie.
+- Remote MCP server at `/mcp` with its own OAuth 2.1 (src/oauth.ts, src/mcp.ts, docs/mcp.md). It writes through `writeDoc` in src/data.ts, like the dashboard. No delete tools; confidential ("vertraulich") meetings never leave through it. All writes are logged in `audit_log`.
 
 ## Commands
 `npm run dev` · `npm test` · `npm run typecheck` · `npm run seed` · `npm run import [-- --replace]` · `npm run add-user -- login password email personId role [de|en]` · `npm run vapid` · `npm run build:dashboard`
