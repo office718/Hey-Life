@@ -62,3 +62,27 @@ test("leaders request their own budget but cannot approve it", async () => {
   assert.ok(await checkWrite(g, "update", "people", "goddy", me, { ...me, budgets: { "2027": { wish: 1800, approved: 1800 } } }));
   assert.equal(await checkWrite(ctx("michi", "staff"), "update", "people", "goddy", me, { ...me, budgets: { "2027": { approved: 1800 } } }), null);
 });
+
+test("live meetings: Lead Team stays with staff, one-to-ones with the person and those above", async () => {
+  const docs = [{ id: "lt", rid: "leadteam", status: "open" }, { id: "o1", rid: "one-to-one", pid: "helper", status: "open" }, { id: "o2", rid: "one-to-one", pid: "andinia", status: "open" }];
+  assert.deepEqual((await filterRead(ctx("goddy"), "live", docs)).map(x => x.id), ["o1"]);
+  assert.deepEqual((await filterRead(ctx("helper"), "live", docs)).map(x => x.id), ["o1"]);
+  assert.equal((await filterRead(ctx("michi", "staff"), "live", docs)).length, 3);
+});
+test("live meetings: who may start, join, write and take over", async () => {
+  const g = ctx("goddy"), h = ctx("helper");
+  const lt = { id: "lt", rid: "leadteam", host: "goddy", status: "open", date: "2026-12-28" };
+  assert.ok(await checkWrite(g, "create", "live", "lt", null, lt)); // leaders can't run the Lead Team
+  const o = { id: "o", rid: "one-to-one", pid: "helper", host: "goddy", status: "open", date: "2026-12-28", startedAt: 1 };
+  assert.equal(await checkWrite(g, "create", "live", "o", null, o), null);
+  assert.ok(await checkWrite(g, "create", "live", "o", null, { ...o, host: "michi" })); // only in your own name
+  assert.ok(await checkWrite(ctx("andinia"), "create", "live", "o", null, { ...o, host: "andinia" })); // not your team
+  // both people in the one-to-one write answers and move along the agenda
+  assert.equal(await checkWrite(h, "update", "live", "o", o, { ...o, a0: "Gut", cur: 1 }), null);
+  assert.equal(await checkWrite(h, "update", "live", "o", o, { ...o, host: "helper" }), null); // take over the moderation yourself
+  assert.ok(await checkWrite(h, "update", "live", "o", o, { ...o, host: "andinia" }));
+  assert.ok(await checkWrite(h, "update", "live", "o", o, { ...o, pid: "andinia" })); // fixed fields
+  assert.ok(await checkWrite(ctx("andinia"), "update", "live", "o", o, { ...o, a0: "x" }));
+  assert.ok(await checkWrite(g, "delete", "live", "o", o, null));
+  assert.equal(await checkWrite(ctx("victor", "admin"), "delete", "live", "o", o, null), null);
+});

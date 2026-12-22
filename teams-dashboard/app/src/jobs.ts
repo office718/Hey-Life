@@ -60,7 +60,17 @@ export async function morningBriefing() {
   }
 }
 
+/** Live meetings are working copies: an open one is closed after 12 hours, a finished one removed after a day.
+ *  What counts is the saved meeting in "meetings". */
+export async function cleanLive() {
+  const gone = await q(`delete from documents where collection = 'live' and (
+      (data->>'status' = 'open' and coalesce((data->>'startedAt')::bigint, 0) < $1) or
+      (data->>'status' <> 'open' and updated_at < now() - interval '1 day')) returning id`, [Date.now() - 12 * 3600e3]);
+  if (gone.length) changed("live");
+}
+
 export function startJobs() {
+  cron.schedule("40 * * * *", () => { cleanLive().catch(e => console.error("live cleanup", e)); }, { timezone: cfg.tz });
   // Sunday slides from Planning Center: every hour from 7:10 to 22:10.
   cron.schedule("10 7-22 * * *", () => { syncSlides().then(r => { if (r.added.length || r.updated.length) console.log("pco slides", r); }).catch(e => console.error("pco slides", e?.message || e)); }, { timezone: cfg.tz });
   if (!cfg.briefingCron) return;

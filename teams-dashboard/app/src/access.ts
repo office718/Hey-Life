@@ -7,7 +7,7 @@ import { q } from "./db.ts";
 export type Doc = Record<string, any> & { id: string };
 export type Ctx = { user: User; me: string; full: boolean; people: Map<string, Doc>; above: (pid: string) => boolean };
 
-export const COLLECTIONS = ["people", "tasks", "meetings", "groups", "weeks", "metrics", "rhythms", "pulses", "seen", "stops", "notes", "content", "projects", "spend", "requests"] as const;
+export const COLLECTIONS = ["people", "tasks", "meetings", "groups", "weeks", "metrics", "rhythms", "pulses", "seen", "stops", "notes", "content", "projects", "spend", "requests", "live"] as const;
 
 // Fields of a person that only the person and the people above them may read.
 const PRIVATE_PERSON_FIELDS = ["idWho", "idFor", "idGift", "idBecome", "goal", "why", "strategy", "goalBy", "goalStatus", "support", "sabbath", "family", "focus", "focusHow", "cfocus", "prio", "alloc", "budgets"];
@@ -31,6 +31,17 @@ const selfOrAbove = (ctx: Ctx, pid: string) => !!pid && (pid === ctx.me || ctx.a
 const projectOf = (id: string) => q<{ data: any }>("select data from documents where collection = 'projects' and id = $1", [id]).then(r => r[0]?.data);
 const inProject = (ctx: Ctx, p: any) => !!p && (p.leader === ctx.me || p.sponsor === ctx.me || (p.team || []).some((m: any) => m.pid === ctx.me));
 
+// A live (running) meeting: the Lead Team meeting for staff only, a one-to-one for the person and those above,
+// a project meeting for the project's leader, sponsor and team.
+async function liveVisible(ctx: Ctx, d: Doc) {
+  if (ctx.full) return true;
+  if (d.rid === "leadteam") return false;
+  if (d.rid === "one-to-one") return selfOrAbove(ctx, d.pid);
+  if (d.rid === "project") return inProject(ctx, await projectOf(d.prj));
+  return false;
+}
+const LIVE_FIXED = ["rid", "pid", "prj", "date", "startedAt"];
+
 /** Filters a collection before it is sent to the browser. */
 export async function filterRead(ctx: Ctx, col: string, docs: Doc[]): Promise<Doc[]> {
   if (ctx.full) return docs;
@@ -47,6 +58,11 @@ export async function filterRead(ctx: Ctx, col: string, docs: Doc[]): Promise<Do
     case "tasks":
       return docs.filter(d => d.area !== "Growth" || selfOrAbove(ctx, d.owner));
     case "notes": return docs.filter(d => d.to === ctx.me);
+    case "live": { // a running meeting: same people as the meeting it becomes
+      const out: Doc[] = [];
+      for (const d of docs) if (await liveVisible(ctx, d)) out.push(d);
+      return out;
+    }
     case "spend": {
       const out: Doc[] = [];
       for (const d of docs) {
@@ -80,6 +96,16 @@ export async function checkWrite(ctx: Ctx, op: "create" | "set" | "update" | "de
     case "meetings":
       if (op === "create" || op === "set") return a.rhythmId === "leadteam" ? "Lead Team only" : null;
       return a.personId && selfOrAbove(ctx, a.personId) ? null : "only staff can change this meeting";
+    case "live":
+      if (op === "create") {
+        if (a.host !== me) return "start a meeting in your own name";
+        if (a.status !== "open") return "a new meeting starts open";
+        return (await liveVisible(ctx, a)) ? null : a.rid === "leadteam" ? "Lead Team only" : "not your meeting";
+      }
+      if (op !== "update") return "only staff";
+      if (!(await liveVisible(ctx, b))) return "not your meeting";
+      if (LIVE_FIXED.some(f => JSON.stringify(a[f]) !== JSON.stringify(b[f]))) return "these fields are fixed when the meeting starts";
+      return a.host === b.host || a.host === me ? null : "you can only take over the moderation yourself";
     case "people":
       if (op === "delete" || op === "create") return "only staff";
       if (id === me) {

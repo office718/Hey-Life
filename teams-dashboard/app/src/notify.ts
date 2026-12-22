@@ -93,6 +93,27 @@ export async function onTaskAssigned(task: { id: string; title?: string; owner?:
   await addNote({ to, kind: "task", text, from: by, taskId: task.id });
 }
 
+/** A shared live meeting started: everyone who belongs in it hears it right away (no one-minute bundling),
+ *  except during quiet hours. The note also shows in "New for you". */
+export async function onLiveStarted(live: { id: string; rid?: string; pid?: string; prj?: string; title?: string; host?: string }) {
+  const host = live.host || "";
+  let to: string[] = [];
+  if (live.rid === "leadteam") to = (await q<{ person_id: string }>("select person_id from users where role in ('admin', 'staff') and not disabled and coalesce(person_id, '') <> ''")).map(r => r.person_id);
+  else if (live.rid === "one-to-one") to = [live.pid || ""];
+  else if (live.rid === "project" && live.prj) {
+    const p = (await one<{ data: any }>("select data from documents where collection = 'projects' and id = $1", [live.prj]))?.data || {};
+    to = [p.leader, p.sponsor, ...((p.team || []) as any[]).map(m => m?.pid)].filter(Boolean);
+  }
+  const who = host ? await nameOf(host) : "", title = String(live.title || "Meeting").slice(0, 120);
+  for (const pid of [...new Set(to)].filter(x => x && x !== host)) {
+    if (!(await one("select 1 from users where person_id = $1 and not disabled", [pid]))) continue;
+    const en = (await langOf(pid)) === "en";
+    const text = en ? `${title} has started${who ? " (" + who + " is leading)" : ""}. Tap to join.` : `${title} hat begonnen${who ? " (" + who + " moderiert)" : ""}. Tippe, um beizutreten.`;
+    await addNote({ to: pid, kind: "meeting", text, from: host }, false);
+    if (!quietFor()) await pushToPerson(pid, "Hey Church", text, "/#live").catch(e => console.error("push", e));
+  }
+}
+
 /** Called after a notification ("notes" document) is created in the dashboard. */
 /** Only things someone has to act on reach the phone: tasks, requests, questions about a task, being asked to lead a project.
  *  Everything else (celebrations, budget, support) stays a quiet note in "New for you". */

@@ -15,6 +15,7 @@ People: Victor (Lead Pastor, admin), Michi (Pastor of Operations, admin), Moses 
 - Server: Hono on Node 26, TypeScript run by tsx. Postgres table `documents (collection, id, data jsonb)`. Collections are listed in `src/access.ts`.
 - Live updates: SSE `/api/stream` sends the collection name; the bridge refetches it. One process only (for more, use Postgres LISTEN/NOTIFY).
 - Every mutating `/api` call needs the header `x-hey-client: 1` (CSRF) and a session cookie.
+- Live meetings (Lead Team, one-to-ones, project meetings): starting one creates a shared `live` document; everyone in the meeting joins it from the card on My day (or `/#live` from the push), sees the same agenda, writes along and follows the leader's "we are here" marker. Saving turns it into a normal `meetings` record; old `live` documents are cleaned up hourly (src/jobs.ts).
 - Remote MCP server at `/mcp` with its own OAuth 2.1 (src/oauth.ts, src/mcp.ts, docs/mcp.md). It writes through `writeDoc` in src/data.ts, like the dashboard. No delete tools; confidential ("vertraulich") meetings never leave through it. All writes are logged in `audit_log`.
 
 ## Commands
