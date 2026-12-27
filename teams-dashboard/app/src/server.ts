@@ -18,6 +18,7 @@ import { fillerHash, hashPassword, MIN_PASSWORD_LENGTH, verifyPassword } from ".
 import { data } from "./data.ts";
 import { oauth } from "./oauth.ts";
 import { mcp } from "./mcp.ts";
+import { pub } from "./public.ts";
 import { realtime } from "./realtime.ts";
 import { push } from "./notify.ts";
 import { ai, testClaude } from "./ai.ts";
@@ -105,6 +106,7 @@ app.use("/*", serveStatic({ root: "./public", rewriteRequestPath: p => p }));
 app.route("/", auth);
 app.route("/", oauth);
 app.route("/", mcp);
+app.route("/", pub);
 app.use("/api/*", requireUser, requireClientHeader);
 app.route("/", data);
 app.route("/", realtime);
